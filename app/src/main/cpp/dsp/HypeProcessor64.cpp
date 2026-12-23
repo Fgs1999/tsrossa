@@ -505,16 +505,16 @@ void HypeProcessor64::processBlock(double *left, double *right, int numFrames) {
         int clipMode = finalClipperMode.load(std::memory_order_relaxed);
         double outL, outR;
         if (clipMode == 1) { // WetOnly
-            // clip wet
-            wetSumL = std::tanh(wetSumL / 2147483648.0) * 2147483648.0;
-            wetSumR = std::tanh(wetSumR / 2147483648.0) * 2147483648.0;
+            // HYPE runs on normalized [-1, 1] samples, so the clipper is tanh(x).
+            wetSumL = std::tanh(wetSumL);
+            wetSumR = std::tanh(wetSumR);
             outL = (1.0 - mix) * drySumL + mix * wetSumL;
             outR = (1.0 - mix) * drySumR + mix * wetSumR;
         } else if (clipMode == 2) { // PostMix
             outL = (1.0 - mix) * drySumL + mix * wetSumL;
             outR = (1.0 - mix) * drySumR + mix * wetSumR;
-            outL = std::tanh(outL / 2147483648.0) * 2147483648.0;
-            outR = std::tanh(outR / 2147483648.0) * 2147483648.0;
+            outL = std::tanh(outL);
+            outR = std::tanh(outR);
         } else {
             outL = (1.0 - mix) * drySumL + mix * wetSumL;
             outR = (1.0 - mix) * drySumR + mix * wetSumR;

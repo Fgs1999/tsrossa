@@ -225,11 +225,12 @@ public:
             }
 
             if (hypeEffective && chCount == 2) {
-                double hl = wetSamples[0];
-                double hr = wetSamples[1];
+                // HypeProcessor64 works on normalized full-scale [-1, 1] samples.
+                double hl = wetSamples[0] * kInvInt32FullScale;
+                double hr = wetSamples[1] * kInvInt32FullScale;
                 hypeProcessor.processBlock(&hl, &hr, 1);
-                wetSamples[0] = hl;
-                wetSamples[1] = hr;
+                wetSamples[0] = hl * kInt32FullScale;
+                wetSamples[1] = hr * kInt32FullScale;
             }
 
             if (harmonicsEffective && chCount == 2) {

@@ -950,6 +950,78 @@ void test_tasr_integrated_before_peq_and_amount_zero_bit_exact() {
     std::cout << "[PASS] test_tasr_integrated_before_peq_and_amount_zero_bit_exact\n";
 }
 
+void test_hype_wet_path_is_audible_after_normalization() {
+    DspPipeline pipeline;
+    pipeline.resetRuntimeState(kSr);
+
+    ParametricEqState peqState;
+    DynamicsCompressorState compState;
+    PeqCoeffBank peqBank = makeActivePeqBank(peqState, false);
+    CompressorCoeffBank compBank = makeActiveCompBank(compState, false);
+
+    const size_t frames = 256;
+    std::vector<int32_t> src;
+    std::vector<uint8_t> dst(frames * kCh * 4);
+    uint64_t offset = 0;
+
+    DspProcessParams params{};
+    params.frames = frames;
+    params.channels = kCh;
+    params.sampleRate = kSr;
+    params.subframeSize = 4;
+    params.bitResolution = 32;
+    params.sourceBitDepth = 24;
+    params.currentVolume = 1.0;
+    params.targetVolume = 1.0;
+    params.hypeEnabled = true;
+
+    auto &hp = pipeline.hypeProcessor;
+    hp.enabled.store(true);
+    hp.hypeMix.store(1.0);
+    hp.targetDb.store(-24.0);
+    hp.autoGainEnabled.store(false);
+    hp.finalClipperMode.store(1); // default UI mode: clip wet only
+
+    DspProcessResult res{};
+    double inPower = 0.0;
+    double outPower = 0.0;
+    size_t measured = 0;
+
+    for (int blk = 0; blk < 200; ++blk) {
+        generateSineBlock(src, frames, offset, 1000.0, 0.2);
+        params.src = src.data();
+        params.dstBytes = dst.data();
+        params.currentVolume = res.finalVolume;
+        pipeline.processBlock(params, peqBank, peqState.filterStates, compBank, res);
+
+        if (blk >= 150) {
+            for (size_t f = 0; f < frames; ++f) {
+                for (uint32_t ch = 0; ch < kCh; ++ch) {
+                    const size_t idx = f * kCh + ch;
+                    int32_t outSample = 0;
+                    std::memcpy(&outSample, dst.data() + idx * 4, 4);
+                    const double in = static_cast<double>(src[idx]) / 2147483648.0;
+                    const double out = static_cast<double>(outSample) / 2147483648.0;
+                    inPower += in * in;
+                    outPower += out * out;
+                    ++measured;
+                }
+            }
+        }
+    }
+
+    assert(res.hypeEffective);
+    assert(measured > 0);
+    const double inRms = std::sqrt(inPower / measured);
+    const double outRms = std::sqrt(outPower / measured);
+
+    // Before the scale fix the wet path was about 100 dB below the dry path.
+    assert(outRms > inRms * 0.1);
+    assert(outRms < inRms * 10.0);
+    std::cout << "[PASS] test_hype_wet_path_is_audible_after_normalization"
+              << " (inRms=" << inRms << " outRms=" << outRms << ")\n";
+}
+
 } // namespace
 
 int main() {
@@ -965,6 +1037,7 @@ int main() {
     test_peq_and_comp_effective_flags_honor_true_bypass_semantics();
     test_audiophile_tpdf_dither_half_lsb_and_nyquist_decramping();
     test_tasr_integrated_before_peq_and_amount_zero_bit_exact();
-    std::cout << "ALL_CPP_HOST_TESTS_PASSED (12/12)\n";
+    test_hype_wet_path_is_audible_after_normalization();
+    std::cout << "ALL_CPP_HOST_TESTS_PASSED (13/13)\n";
     return 0;
 }
