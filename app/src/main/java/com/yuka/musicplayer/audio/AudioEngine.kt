@@ -214,6 +214,13 @@ class AudioEngine {
     external fun resetCompressorState()
     external fun getCompressorGainDb(): Float
 
+    // Multiband Enhancer (HYPE)
+    external fun setHypeEnabled(enabled: Boolean)
+    external fun isHypeEnabled(): Boolean
+    external fun setHypeGlobal(mix: Double, target: Double, tone: Double, autoGain: Boolean, clipper: Int, fc1: Double, fc2: Double)
+    external fun setHypeBand(band: Int, compMode: Int, body: Double, transient: Double, maxGain: Double, gateThreshold: Double, parallelGate: Boolean, harmMode: Int, drive: Double, intensity: Double, widthDry: Double, widthWet: Double)
+    external fun getHypeMeters(outMeters: DoubleArray)
+
     // Batched Zero-Allocation Lock-Free Signal Path Snapshot (7 floats, 6 ints)
     external fun readLiveSignalPathSnapshot(outFloats: FloatArray, outInts: IntArray): Boolean
 

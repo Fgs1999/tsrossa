@@ -106,6 +106,7 @@ struct DspProcessParams {
     double targetVolume = 1.0;
     bool peqEnabled = false;
     bool compEnabled = false;
+    bool hypeEnabled = false;
     bool forceStateReset = false;     // Hard track-boundary reset
     bool peqForceStateReset = false;  // Per-module live PEQ reset (preserves Compressor & 8ms crossfade)
     bool compForceStateReset = false;
@@ -118,6 +119,7 @@ struct DspProcessResult {
     float limiterGainReductionDb = 0.0f;
     bool peqEffective = false;
     bool compEffective = false;
+    bool hypeEffective = false;
 };
 
 #endif // TSROSSA_DSP_TYPES_H

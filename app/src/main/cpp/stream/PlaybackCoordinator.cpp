@@ -105,6 +105,7 @@ int play_audio_internal(const std::string &savedPath, jobject thiz, JNIEnv *env)
             g_audioState.peqState.updateCoefficients(g_audioState.sampleRate.load());
             g_audioState.compressorState.requestStateReset();
             g_audioState.compressorState.updateCoefficients(g_audioState.sampleRate.load());
+            g_audioState.dspPipeline.hypeProcessor.prepare(g_audioState.sampleRate.load(), 4096);
             size_t handoverFrames = g_audioState.pcmBuffer.size() / g_audioState.channels.load();
             uint64_t handoverTotal = g_audioState.nextTotalFrames.load();
             uint64_t handoverDecoded = g_audioState.nextDecodedFrames.load();
@@ -374,6 +375,7 @@ int play_audio_internal(const std::string &savedPath, jobject thiz, JNIEnv *env)
     int target_sf = std::max(2, std::min(4, static_cast<int>(newSourceBitDepth / 8)));
     if (g_audioState.peqState.snapshotActiveBank().sampleRate != newSampleRate) g_audioState.peqState.updateCoefficients(newSampleRate);
     if (g_audioState.compressorState.snapshotActiveBank().sampleRate != newSampleRate) g_audioState.compressorState.updateCoefficients(newSampleRate);
+    g_audioState.dspPipeline.hypeProcessor.prepare(newSampleRate, 4096);
 
     std::vector<AltSettingInfo> ranked_alts = select_ranked_altsettings(target_sf);
     const bool has_selected_alt = !ranked_alts.empty();
@@ -409,6 +411,7 @@ int play_audio_internal(const std::string &savedPath, jobject thiz, JNIEnv *env)
     g_audioState.peqState.updateCoefficients(newSampleRate);
     g_audioState.compressorState.requestStateReset();
     g_audioState.compressorState.updateCoefficients(newSampleRate);
+    g_audioState.dspPipeline.hypeProcessor.prepare(newSampleRate, 4096);
 
     g_audioState.isSwapping.store(false);
     g_audioState.swappingZeroUrbCount.store(0);

@@ -158,3 +158,73 @@ extern "C" JNIEXPORT jfloat JNICALL
 Java_com_yuka_musicplayer_audio_AudioEngine_getCompressorGainDb(JNIEnv *env, jobject thiz) {
     return static_cast<jfloat>(g_audioState.lastCompressorGainDb.load(std::memory_order_relaxed));
 }
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_yuka_musicplayer_audio_AudioEngine_setHypeEnabled(JNIEnv *env, jobject thiz, jboolean enabled) {
+    const bool en = (enabled == JNI_TRUE);
+    if (en) {
+        uint32_t sr = g_audioState.sampleRate.load(std::memory_order_relaxed);
+        if (sr > 0) {
+            g_audioState.dspPipeline.hypeProcessor.prepare(sr, 4096);
+        }
+    }
+    g_audioState.hypeEnabled.store(en, std::memory_order_release);
+    g_audioState.dspPipeline.hypeProcessor.enabled.store(en, std::memory_order_release);
+}
+
+extern "C" JNIEXPORT jboolean JNICALL
+Java_com_yuka_musicplayer_audio_AudioEngine_isHypeEnabled(JNIEnv *env, jobject thiz) {
+    return g_audioState.hypeEnabled.load(std::memory_order_relaxed) ? JNI_TRUE : JNI_FALSE;
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_yuka_musicplayer_audio_AudioEngine_setHypeGlobal(
+    JNIEnv *env, jobject thiz,
+    jdouble mix, jdouble target, jdouble tone, jboolean autoGain, jint clipper,
+    jdouble fc1, jdouble fc2) {
+    g_audioState.dspPipeline.hypeProcessor.hypeMix.store(mix, std::memory_order_release);
+    g_audioState.dspPipeline.hypeProcessor.targetDb.store(target, std::memory_order_release);
+    g_audioState.dspPipeline.hypeProcessor.tone.store(tone, std::memory_order_release);
+    g_audioState.dspPipeline.hypeProcessor.autoGainEnabled.store(autoGain == JNI_TRUE, std::memory_order_release);
+    g_audioState.dspPipeline.hypeProcessor.finalClipperMode.store(clipper, std::memory_order_release);
+    g_audioState.dspPipeline.hypeProcessor.fc1.store(fc1, std::memory_order_release);
+    g_audioState.dspPipeline.hypeProcessor.fc2.store(fc2, std::memory_order_release);
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_yuka_musicplayer_audio_AudioEngine_setHypeBand(
+    JNIEnv *env, jobject thiz,
+    jint band, jint compMode, jdouble body, jdouble transient, jdouble maxGain,
+    jdouble gateThreshold, jboolean parallelGate, jint harmMode,
+    jdouble drive, jdouble intensity, jdouble widthDry, jdouble widthWet) {
+    if (band < 0 || band >= 3) return;
+    auto &hp = g_audioState.dspPipeline.hypeProcessor;
+    hp.compMode[band].store(compMode, std::memory_order_release);
+    hp.body[band].store(body, std::memory_order_release);
+    hp.transient[band].store(transient, std::memory_order_release);
+    hp.maxGain[band].store(maxGain, std::memory_order_release);
+    hp.gateThreshold[band].store(gateThreshold, std::memory_order_release);
+    hp.parallelGate[band].store(parallelGate == JNI_TRUE, std::memory_order_release);
+    hp.harmMode[band].store(harmMode, std::memory_order_release);
+    hp.drive[band].store(drive, std::memory_order_release);
+    hp.intensity[band].store(intensity, std::memory_order_release);
+    hp.widthDry[band].store(widthDry, std::memory_order_release);
+    hp.widthWet[band].store(widthWet, std::memory_order_release);
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_yuka_musicplayer_audio_AudioEngine_getHypeMeters(JNIEnv *env, jobject thiz, jdoubleArray outMeters) {
+    if (!outMeters) return;
+    if (env->GetArrayLength(outMeters) < 10) return;
+    auto &hp = g_audioState.dspPipeline.hypeProcessor;
+    jdouble buf[10];
+    for (int b = 0; b < 3; ++b) {
+        buf[b] = hp.gainReductionDb[b].load(std::memory_order_relaxed);
+        buf[3 + b] = hp.thdPercent[b].load(std::memory_order_relaxed);
+    }
+    buf[6] = hp.autoGainDb.load(std::memory_order_relaxed);
+    buf[7] = hp.gainReductionDb[0].load(std::memory_order_relaxed);
+    buf[8] = hp.gainReductionDb[1].load(std::memory_order_relaxed);
+    buf[9] = hp.gainReductionDb[2].load(std::memory_order_relaxed);
+    env->SetDoubleArrayRegion(outMeters, 0, 10, buf);
+}

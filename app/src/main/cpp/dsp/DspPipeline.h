@@ -7,6 +7,7 @@
 
 #include "ParametricEq.h"
 #include "DynamicsCompressor.h"
+#include "HypeProcessor64.h"
 #include "StereoLinkedPeakLimiter.h"
 #include "TpdfDither.h"
 #include "PcmPacker.h"
@@ -24,6 +25,7 @@ public:
         const uint32_t sr = sampleRate > 0 ? sampleRate : 48000U;
         limiter.reset(sr);
         compressor.reset(sr);
+        hypeProcessor.prepare(sr, 4096);
         consecutiveSilentFrames = 0;
         wetMix = 0.0;
         limiterPrefillRemaining = 0;
@@ -47,7 +49,8 @@ public:
         const size_t numSamples = params.frames * static_cast<size_t>(params.channels);
         const bool peqEffective = params.peqEnabled && peqBank.hasActiveFilter;
         const bool compEffective = params.compEnabled && compBank.hasActiveProcessing;
-        const bool anyModuleActive = peqEffective || compEffective;
+        const bool hypeEffective = params.hypeEnabled && hypeProcessor.enabled.load(std::memory_order_relaxed);
+        const bool anyModuleActive = peqEffective || compEffective || hypeEffective;
 
         if (params.forceStateReset) {
             for (int ch = 0; ch < kMaxPeqChannels; ++ch) {
@@ -57,6 +60,7 @@ public:
             }
             compressor.reset(activeSr);
             limiter.reset(activeSr);
+            hypeProcessor.prepare(activeSr, 4096);
             consecutiveSilentFrames = 0;
             limiterPrefillRemaining = 0;
             wetMix = anyModuleActive ? 1.0 : 0.0;
@@ -98,6 +102,7 @@ public:
                         compressor.reset(activeSr);
                     }
                     limiter.reset(activeSr);
+                    hypeProcessor.prepare(activeSr, 4096);
                     limiterPrefillRemaining = limiter.getLookaheadFrames();
                     wetMix = 0.0;
                 }
@@ -127,6 +132,7 @@ public:
             outResult.limiterGainReductionDb = 0.0f;
             outResult.peqEffective = false;
             outResult.compEffective = false;
+            outResult.hypeEffective = false;
             PcmPacker::packBitPerfectInteger(params, numSamples);
             return;
         }
@@ -136,6 +142,7 @@ public:
         outResult.limiterGainReductionDb = 0.0f;
         outResult.peqEffective = peqEffective;
         outResult.compEffective = compEffective;
+        outResult.hypeEffective = hypeEffective;
 
         const uint32_t chCount = std::min<uint32_t>(params.channels, static_cast<uint32_t>(kMaxPeqChannels));
         const bool need24QuantIn32 = (params.subframeSize == 4 && params.bitResolution == 24);
@@ -183,6 +190,14 @@ public:
                     }
                 }
                 wetSamples[ch] = x;
+            }
+
+            if (hypeEffective && chCount == 2) {
+                double hl = wetSamples[0];
+                double hr = wetSamples[1];
+                hypeProcessor.processBlock(&hl, &hr, 1);
+                wetSamples[0] = hl;
+                wetSamples[1] = hr;
             }
 
             if (compEffective) {
@@ -271,6 +286,7 @@ public:
 
 private:
     DynamicsCompressor compressor;
+    HypeProcessor64 hypeProcessor;
     StereoLinkedPeakLimiter limiter;
     MultiChannelTpdfDither dither;
     uint32_t consecutiveSilentFrames = 0;
