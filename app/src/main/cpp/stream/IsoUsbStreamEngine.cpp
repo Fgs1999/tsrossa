@@ -267,6 +267,7 @@ bool start_iso_streaming_thread(const char *thread_name) {
             g_audioState.lastPeqEffective.store(false, std::memory_order_relaxed);
             g_audioState.lastCompEffective.store(false, std::memory_order_relaxed);
             g_audioState.lastHarmonicsEffective.store(false, std::memory_order_relaxed);
+            g_audioState.lastTasrEffective.store(false, std::memory_order_relaxed);
             g_audioState.bitPerfectDirectPassActive.store(false, std::memory_order_relaxed);
 
             g_audioState.isoThreadExited.store(true);
@@ -356,6 +357,7 @@ bool start_iso_streaming_thread(const char *thread_name) {
         g_audioState.lastPeqEffective.store(false, std::memory_order_relaxed);
         g_audioState.lastCompEffective.store(false, std::memory_order_relaxed);
         g_audioState.lastHarmonicsEffective.store(false, std::memory_order_relaxed);
+        g_audioState.lastTasrEffective.store(false, std::memory_order_relaxed);
         g_audioState.bitPerfectDirectPassActive.store(false, std::memory_order_relaxed);
 
         g_audioState.isoThreadExited.store(true);
@@ -548,7 +550,7 @@ void LIBUSB_CALL iso_callback(struct libusb_transfer *transfer) {
         const bool urb_harmonics_enabled = !urb_hw_vol_active && g_audioState.harmonicsEnabled.load(std::memory_order_acquire);
 
         double urb_cur_vol = static_cast<double>(g_audioState.currentVolume.load());
-        bool urb_bit_perfect = false, urb_peq_effective = false, urb_comp_effective = false, urb_hype_effective = false, urb_harmonics_effective = false, urb_processed_audio = false;
+        bool urb_bit_perfect = false, urb_peq_effective = false, urb_comp_effective = false, urb_hype_effective = false, urb_harmonics_effective = false, urb_tasr_effective = false, urb_processed_audio = false;
         float urb_comp_gain_db = 0.0f, urb_limiter_gr_db = 0.0f;
 
         for (int i = 0; i < num_packets; i++) {
@@ -615,6 +617,7 @@ void LIBUSB_CALL iso_callback(struct libusb_transfer *transfer) {
                     dspParams.compEnabled = urb_comp_enabled;
                     dspParams.hypeEnabled = !urb_hw_vol_active && g_audioState.hypeEnabled.load(std::memory_order_acquire);
                     dspParams.harmonicsEnabled = urb_harmonics_enabled;
+                    dspParams.tasrEnabled = !urb_hw_vol_active;
                     dspParams.forceStateReset = urb_hard_reset;
                     dspParams.peqForceStateReset = urb_peq_reset;
                     dspParams.compForceStateReset = urb_comp_reset;
@@ -634,6 +637,7 @@ void LIBUSB_CALL iso_callback(struct libusb_transfer *transfer) {
                     urb_comp_effective = dspResult.compEffective;
                     urb_hype_effective = dspResult.hypeEffective;
                     urb_harmonics_effective = dspResult.harmonicsEffective;
+                    urb_tasr_effective = dspResult.tasrEffective;
                     urb_processed_audio = true;
 
                     uint64_t expectedPcmIdx = static_cast<uint64_t>(currentIndex);
@@ -689,6 +693,7 @@ void LIBUSB_CALL iso_callback(struct libusb_transfer *transfer) {
                         g_audioState.compressorState.updateCoefficients(g_audioState.sampleRate.load());
                         g_audioState.dspPipeline.hypeProcessor.prepare(g_audioState.sampleRate.load(), 4096);
                         g_audioState.dspPipeline.harmonicsProcessor.prepare(g_audioState.sampleRate.load(), 4096);
+                        g_audioState.dspPipeline.tasrProcessor.prepare(static_cast<double>(g_audioState.sampleRate.load()), 4096);
 
                         uint64_t nextTotal = g_audioState.nextTotalFrames.load();
                         uint64_t nextDecoded = g_audioState.nextDecodedFrames.load();
@@ -751,6 +756,7 @@ void LIBUSB_CALL iso_callback(struct libusb_transfer *transfer) {
             g_audioState.lastCompEffective.store(urb_comp_effective, std::memory_order_relaxed);
             g_audioState.lastHypeEffective.store(urb_hype_effective, std::memory_order_relaxed);
             g_audioState.lastHarmonicsEffective.store(urb_harmonics_effective, std::memory_order_relaxed);
+            g_audioState.lastTasrEffective.store(urb_tasr_effective, std::memory_order_relaxed);
         }
         if (urb_hard_reset) g_audioState.trackHardResetPending.store(true, std::memory_order_release);
         if (urb_peq_reset) g_audioState.peqState.requestStateReset();

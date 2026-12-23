@@ -851,6 +851,105 @@ void test_audiophile_tpdf_dither_half_lsb_and_nyquist_decramping() {
     std::cout << "[PASS] test_audiophile_tpdf_dither_half_lsb_and_nyquist_decramping\n";
 }
 
+void test_tasr_integrated_before_peq_and_amount_zero_bit_exact() {
+    DspPipeline pipeline;
+    pipeline.resetRuntimeState(kSr);
+    ParametricEqState peqState;
+    DynamicsCompressorState compState;
+    PeqCoeffBank peqBank = peqState.snapshotActiveBank();
+    CompressorCoeffBank compBank = compState.snapshotActiveBank();
+
+    const size_t frames = 64;
+    std::vector<int32_t> src;
+    std::vector<uint8_t> dst(frames * kCh * 4);
+    uint64_t offset = 0;
+
+    DspProcessParams params{};
+    params.frames = frames;
+    params.channels = kCh;
+    params.sampleRate = kSr;
+    params.subframeSize = 4;
+    params.bitResolution = 32;
+    params.sourceBitDepth = 24;
+    params.currentVolume = 1.0;
+    params.targetVolume = 1.0;
+    params.peqEnabled = false;
+    params.compEnabled = false;
+    params.tasrEnabled = true;
+
+    TasrParams tp;
+    tp.enabled = true;
+    tp.amount = 0.0;
+    tp.gmaxDb = 3.0;
+    tp.attackMs = 80.0;
+    tp.releaseMs = 600.0;
+    pipeline.tasrProcessor.applyParams(tp);
+
+    DspProcessResult res{};
+    generateSineBlock(src, frames, offset, 1000.0, 0.4);
+    params.src = src.data();
+    params.dstBytes = dst.data();
+    params.forceStateReset = true;
+    pipeline.processBlock(params, peqBank, peqState.filterStates, compBank, res);
+    assert(!res.tasrEffective);
+    assert(res.bitPerfectDirectPass);
+    assert(std::memcmp(dst.data(), src.data(), frames * kCh * 4) == 0);
+
+    // Enable TASR with Amount > 0: pipeline leaves bit-perfect direct pass.
+    tp.amount = 7.0;
+    pipeline.tasrProcessor.applyParams(tp);
+    params.forceStateReset = false;
+    for (int blk = 0; blk < 150; ++blk) { // ~200 ms
+        generateSineBlock(src, frames, offset, 1000.0, 0.4);
+        params.src = src.data();
+        params.dstBytes = dst.data();
+        params.currentVolume = res.finalVolume;
+        pipeline.processBlock(params, peqBank, peqState.filterStates, compBank, res);
+    }
+    assert(res.tasrEffective);
+    assert(!res.bitPerfectDirectPass);
+
+    // Disable TASR: 8 ms internal ramp-out + pipeline crossfade return to bit-perfect.
+    tp.enabled = false;
+    pipeline.tasrProcessor.applyParams(tp);
+    bool sawRampOutEffective = false;
+    bool bitPerfectAgain = false;
+    for (int blk = 0; blk < 60; ++blk) {
+        generateSineBlock(src, frames, offset, 1000.0, 0.4);
+        params.src = src.data();
+        params.dstBytes = dst.data();
+        params.currentVolume = res.finalVolume;
+        pipeline.processBlock(params, peqBank, peqState.filterStates, compBank, res);
+        if (res.tasrEffective) sawRampOutEffective = true;
+        if (!res.tasrEffective && res.bitPerfectDirectPass) {
+            bitPerfectAgain = true;
+            break;
+        }
+    }
+    assert(sawRampOutEffective);
+    assert(bitPerfectAgain);
+
+    // Confirm returned bit-perfect pass packs integer samples unchanged.
+    std::vector<uint8_t> check(frames * kCh * 4);
+    generateSineBlock(src, frames, offset, 1000.0, 0.4);
+    params.src = src.data();
+    params.dstBytes = check.data();
+    pipeline.processBlock(params, peqBank, peqState.filterStates, compBank, res);
+    assert(res.bitPerfectDirectPass);
+    assert(std::memcmp(check.data(), src.data(), frames * kCh * 4) == 0);
+
+    // External gate disabled (hardware volume path): TASR is not effective, bit-perfect preserved.
+    tp.enabled = true;
+    tp.amount = 7.0;
+    pipeline.tasrProcessor.applyParams(tp);
+    params.tasrEnabled = false;
+    params.dstBytes = dst.data();
+    pipeline.processBlock(params, peqBank, peqState.filterStates, compBank, res);
+    assert(!res.tasrEffective);
+    assert(res.bitPerfectDirectPass);
+    std::cout << "[PASS] test_tasr_integrated_before_peq_and_amount_zero_bit_exact\n";
+}
+
 } // namespace
 
 int main() {
@@ -865,6 +964,7 @@ int main() {
     test_limiter_gain_reduction_db_reported_accurately_and_zero_below_ceiling();
     test_peq_and_comp_effective_flags_honor_true_bypass_semantics();
     test_audiophile_tpdf_dither_half_lsb_and_nyquist_decramping();
-    std::cout << "ALL_CPP_HOST_TESTS_PASSED (11/11)\n";
+    test_tasr_integrated_before_peq_and_amount_zero_bit_exact();
+    std::cout << "ALL_CPP_HOST_TESTS_PASSED (12/12)\n";
     return 0;
 }

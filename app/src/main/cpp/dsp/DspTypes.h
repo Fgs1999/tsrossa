@@ -108,6 +108,7 @@ struct DspProcessParams {
     bool compEnabled = false;
     bool hypeEnabled = false;
     bool harmonicsEnabled = false;
+    bool tasrEnabled = false; // External gate (false while hardware volume is active); user enable lives in TasrProcessor64.
     bool forceStateReset = false;     // Hard track-boundary reset
     bool peqForceStateReset = false;  // Per-module live PEQ reset (preserves Compressor & 8ms crossfade)
     bool compForceStateReset = false;
@@ -122,6 +123,7 @@ struct DspProcessResult {
     bool compEffective = false;
     bool hypeEffective = false;
     bool harmonicsEffective = false;
+    bool tasrEffective = false;
 };
 
 #endif // TSROSSA_DSP_TYPES_H

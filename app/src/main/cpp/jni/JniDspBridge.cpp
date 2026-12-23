@@ -303,3 +303,46 @@ Java_com_yuka_musicplayer_audio_AudioEngine_nativeGetHarmonicsMeters(
     const jsize count = len >= 8 ? 8 : 7;
     env->SetDoubleArrayRegion(outMeters, 0, count, buf);
 }
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_yuka_musicplayer_audio_AudioEngine_nativeSetTasrEnabled(JNIEnv *env, jobject thiz, jboolean enabled) {
+    const bool en = (enabled == JNI_TRUE);
+    auto &tp = g_audioState.dspPipeline.tasrProcessor;
+    if (en) {
+        uint32_t sr = g_audioState.sampleRate.load(std::memory_order_relaxed);
+        if (sr > 0) {
+            tp.prepare(static_cast<double>(sr), 4096);
+        }
+    }
+    g_audioState.tasrEnabled.store(en, std::memory_order_release);
+    tp.enabled.store(en, std::memory_order_release);
+}
+
+extern "C" JNIEXPORT jboolean JNICALL
+Java_com_yuka_musicplayer_audio_AudioEngine_isTasrEnabled(JNIEnv *env, jobject thiz) {
+    return g_audioState.tasrEnabled.load(std::memory_order_relaxed) ? JNI_TRUE : JNI_FALSE;
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_yuka_musicplayer_audio_AudioEngine_nativeSetTasrParams(
+    JNIEnv *env, jobject thiz,
+    jdouble amount,
+    jdouble gmaxDb,
+    jdouble attackMs,
+    jdouble releaseMs,
+    jdouble toneLowsDb,
+    jdouble toneLoMidsDb,
+    jdouble toneHiMidsDb,
+    jdouble toneHighsDb) {
+    TasrParams p;
+    p.enabled = g_audioState.tasrEnabled.load(std::memory_order_relaxed);
+    p.amount = static_cast<double>(amount);
+    p.gmaxDb = static_cast<double>(gmaxDb);
+    p.attackMs = static_cast<double>(attackMs);
+    p.releaseMs = static_cast<double>(releaseMs);
+    p.toneLowsDb = static_cast<double>(toneLowsDb);
+    p.toneLoMidsDb = static_cast<double>(toneLoMidsDb);
+    p.toneHiMidsDb = static_cast<double>(toneHiMidsDb);
+    p.toneHighsDb = static_cast<double>(toneHighsDb);
+    g_audioState.dspPipeline.tasrProcessor.applyParams(p);
+}
