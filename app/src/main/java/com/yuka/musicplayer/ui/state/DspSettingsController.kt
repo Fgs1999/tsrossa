@@ -14,6 +14,8 @@ import com.yuka.musicplayer.audio.compressor.CompressorPresets
 import com.yuka.musicplayer.audio.compressor.SavedCustomCompressorProfile
 import com.yuka.musicplayer.audio.harmonics.HarmonicsDspState
 import com.yuka.musicplayer.audio.harmonics.HarmonicsPreferencesHelper
+import com.yuka.musicplayer.audio.tasr.TasrDspState
+import com.yuka.musicplayer.audio.tasr.TasrPreferencesHelper
 
 internal fun shouldPromptDspModeSwitchPolicy(
     wasModuleEnabled: Boolean,
@@ -41,7 +43,10 @@ internal class DspSettingsController(
     private val setPendingCompConfig: (CompressorConfig?) -> Unit,
     private val getHarmonicsConfig: () -> HarmonicsDspState,
     private val setHarmonicsConfig: (HarmonicsDspState) -> Unit,
-    private val setPendingHarmonicsConfig: (HarmonicsDspState?) -> Unit
+    private val setPendingHarmonicsConfig: (HarmonicsDspState?) -> Unit,
+    private val getTasrConfig: () -> TasrDspState,
+    private val setTasrConfig: (TasrDspState) -> Unit,
+    private val setPendingTasrConfig: (TasrDspState?) -> Unit
 ) {
     fun updatePeqConfig(newConfig: PeqConfiguration) {
         val current = getPeqConfig()
@@ -107,6 +112,29 @@ internal class DspSettingsController(
             setHarmonicsConfig(clamped)
             HarmonicsPreferencesHelper.save(sharedPref, clamped)
             HarmonicsPreferencesHelper.applyToEngine(audioEngine, clamped)
+        }
+    }
+
+    fun updateTasrConfig(newConfig: TasrDspState) {
+        val current = getTasrConfig()
+        val clamped = newConfig.clamped()
+        if (shouldPromptDspModeSwitchPolicy(current.enabled, clamped.enabled, dacVolumeState.isHardwareVolumeEnabled)) {
+            setPendingTasrConfig(clamped)
+        } else {
+            setTasrConfig(clamped)
+            TasrPreferencesHelper.save(sharedPref, clamped)
+            TasrPreferencesHelper.applyToEngine(audioEngine, clamped)
+        }
+    }
+
+    fun confirmPendingTasrEnable(targetConfig: TasrDspState?) {
+        setPendingTasrConfig(null)
+        if (targetConfig != null) {
+            val clamped = targetConfig.clamped()
+            dacVolumeState.applyVolumeModeAtomic(false)
+            setTasrConfig(clamped)
+            TasrPreferencesHelper.save(sharedPref, clamped)
+            TasrPreferencesHelper.applyToEngine(audioEngine, clamped)
         }
     }
 

@@ -242,6 +242,20 @@ class AudioEngine {
     )
     external fun nativeGetHarmonicsMeters(outMeters: DoubleArray)
 
+    // TASR Adaptive Tone (64-bit 8-band TPT-SVF)
+    external fun nativeSetTasrEnabled(enabled: Boolean)
+    external fun isTasrEnabled(): Boolean
+    external fun nativeSetTasrParams(
+        amount: Double,
+        gmaxDb: Double,
+        attackMs: Double,
+        releaseMs: Double,
+        toneLowsDb: Double,
+        toneLoMidsDb: Double,
+        toneHiMidsDb: Double,
+        toneHighsDb: Double
+    )
+
     // Batched Zero-Allocation Lock-Free Signal Path Snapshot (7 floats, 6 ints)
     external fun readLiveSignalPathSnapshot(outFloats: FloatArray, outInts: IntArray): Boolean
 

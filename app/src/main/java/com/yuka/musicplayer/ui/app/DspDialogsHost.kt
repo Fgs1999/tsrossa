@@ -13,6 +13,7 @@ import com.yuka.musicplayer.audio.peq.UserPeqPreset
 import com.yuka.musicplayer.audio.compressor.CompressorConfig
 import com.yuka.musicplayer.audio.compressor.SavedCustomCompressorProfile
 import com.yuka.musicplayer.audio.harmonics.HarmonicsDspState
+import com.yuka.musicplayer.audio.tasr.TasrDspState
 import com.yuka.musicplayer.player.PlaybackStateHolder
 import com.yuka.musicplayer.ui.dialogs.peq.ParametricEqModalSheet
 import com.yuka.musicplayer.ui.dialogs.PeqDspSwitchNoticeDialog
@@ -56,6 +57,8 @@ internal fun DspDialogsHost(
     onPendingHarmonicsEnableConfigChange: (HarmonicsDspState?) -> Unit = {},
     harmonicsConfig: HarmonicsDspState = HarmonicsDspState(),
     onHarmonicsConfigChange: (HarmonicsDspState) -> Unit = {},
+    tasrConfig: TasrDspState = TasrDspState(),
+    onTasrConfigChange: (TasrDspState) -> Unit = {},
     onExportJsonFileRequest: (String, String) -> Unit,
     onImportJsonFileRequest: () -> Unit
 ) {
@@ -72,10 +75,15 @@ internal fun DspDialogsHost(
         localPendingHarmonicsState.value = cfg
         onPendingHarmonicsEnableConfigChange(cfg)
     }
+    val localPendingTasrState = remember { mutableStateOf<TasrDspState?>(null) }
+    val activePendingTasrConfig = localPendingTasrState.value
+    val setPendingTasrConfig: (TasrDspState?) -> Unit = { cfg ->
+        localPendingTasrState.value = cfg
+    }
 
     val controller = remember(
         context, sharedPref, audioEngine, dacVolumeState,
-        peqConfig, userPeqPresets, compressorConfig, harmonicsConfig
+        peqConfig, userPeqPresets, compressorConfig, harmonicsConfig, tasrConfig
     ) {
         DspSettingsController(
             context = context,
@@ -93,7 +101,10 @@ internal fun DspDialogsHost(
             setPendingCompConfig = { pendingCompEnableConfigState.value = it },
             getHarmonicsConfig = { harmonicsConfig },
             setHarmonicsConfig = onHarmonicsConfigChange,
-            setPendingHarmonicsConfig = setPendingHarmonicsConfig
+            setPendingHarmonicsConfig = setPendingHarmonicsConfig,
+            getTasrConfig = { tasrConfig },
+            setTasrConfig = onTasrConfigChange,
+            setPendingTasrConfig = setPendingTasrConfig
         )
     }
 
@@ -110,11 +121,13 @@ internal fun DspDialogsHost(
         userPresets = userPeqPresets,
         compressorConfig = compressorConfig,
         harmonicsConfig = harmonicsConfig,
+        tasrConfig = tasrConfig,
         savedCustomCompressorProfile = savedCustomCompressorProfile,
         compressorGainDbFlow = compressorGainDbFlow,
         onConfigChange = controller::updatePeqConfig,
         onCompressorConfigChange = controller::updateCompressorConfig,
         onHarmonicsConfigChange = controller::updateHarmonicsConfig,
+        onTasrConfigChange = controller::updateTasrConfig,
         onSaveCustomCompressorProfile = controller::saveCustomCompressorProfile,
         onDeleteCustomCompressorProfile = controller::deleteCustomCompressorProfile,
         onSaveUserPreset = controller::saveUserPeqPreset,
@@ -159,10 +172,22 @@ internal fun DspDialogsHost(
     )
 
     PeqDspSwitchNoticeDialog(
+        visible = activePendingTasrConfig != null && dacVolumeState.isHardwareVolumeEnabled,
+        title = "Switch to Universal 64-Bit DSP?",
+        subtitle = "TASR Adaptive Tone Activation Consent",
+        message = "Enabling TASR Adaptive Tone will switch the audio output pipeline to Universal 64-Bit DSP mode so the 8-band TPT-SVF analyzer, adaptive tone balance and slow level trim run in 64-bit floating point before PEQ.\n\nDo you want to switch to Universal 64-Bit DSP and enable TASR?",
+        confirmText = "Yes",
+        cancelText = "No",
+        onConfirm = { controller.confirmPendingTasrEnable(activePendingTasrConfig) },
+        onDismissRequest = { setPendingTasrConfig(null) }
+    )
+
+    PeqDspSwitchNoticeDialog(
         visible = dacVolumeState.showPeqDspNoticeDialog &&
             activePendingPeqConfig == null &&
             pendingCompEnableConfigState.value == null &&
-            activePendingHarmonicsConfig == null,
+            activePendingHarmonicsConfig == null &&
+            activePendingTasrConfig == null,
         message = dacVolumeState.peqDspNoticeMessage,
         onDismissRequest = { dacVolumeState.showPeqDspNoticeDialog = false }
     )

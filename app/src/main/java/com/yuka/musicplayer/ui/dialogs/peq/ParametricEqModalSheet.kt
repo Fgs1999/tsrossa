@@ -28,6 +28,8 @@ import com.yuka.musicplayer.audio.AudioEngine
 import com.yuka.musicplayer.audio.peq.PeqConfiguration
 import com.yuka.musicplayer.ui.dialogs.hype.HypeTabContent
 import com.yuka.musicplayer.ui.dialogs.harmonics.HarmonicsTabContent
+import com.yuka.musicplayer.ui.dialogs.tasr.TasrTabContent
+import com.yuka.musicplayer.audio.tasr.TasrDspState
 import com.yuka.musicplayer.audio.peq.UserPeqPreset
 import com.yuka.musicplayer.audio.compressor.CompressorConfig
 import com.yuka.musicplayer.audio.compressor.SavedCustomCompressorProfile
@@ -55,11 +57,13 @@ fun ParametricEqModalSheet(
     userPresets: List<UserPeqPreset> = emptyList(),
     compressorConfig: CompressorConfig = CompressorConfig(),
     harmonicsConfig: HarmonicsDspState = HarmonicsDspState(),
+    tasrConfig: TasrDspState = TasrDspState(),
     savedCustomCompressorProfile: SavedCustomCompressorProfile? = null,
     compressorGainDbFlow: StateFlow<Float> = remember { MutableStateFlow(0.0f) },
     onConfigChange: (PeqConfiguration) -> Unit,
     onCompressorConfigChange: (CompressorConfig) -> Unit = {},
     onHarmonicsConfigChange: (HarmonicsDspState) -> Unit = {},
+    onTasrConfigChange: (TasrDspState) -> Unit = {},
     onSaveCustomCompressorProfile: (String) -> Unit = {},
     onDeleteCustomCompressorProfile: () -> Unit = {},
     onSaveUserPreset: (name: String, overwriteId: String?) -> Unit = { _, _ -> },
@@ -79,7 +83,7 @@ fun ParametricEqModalSheet(
         val isDark = com.yuka.musicplayer.ui.theme.LocalIsDarkTheme.current
         val onSurfaceColor = m3OnSurface()
         val isEqEnabled = config.enabled
-        val isAnyDspActive = config.enabled || compressorConfig.enabled || harmonicsConfig.enabled
+        val isAnyDspActive = config.enabled || compressorConfig.enabled || harmonicsConfig.enabled || tasrConfig.enabled
         val disabledGrey = m3OnSurfaceVariant().copy(alpha = 0.42f)
         val effectiveAccent = if (isEqEnabled) accent else disabledGrey
         val sectionAlpha = if (isEqEnabled) 1.0f else 0.50f
@@ -124,6 +128,7 @@ fun ParametricEqModalSheet(
                                 if (config.enabled) add("PEQ")
                                 if (compressorConfig.enabled) add("DYNAMICS")
                                 if (harmonicsConfig.enabled) add("HARMONICS+DTC")
+                                if (tasrConfig.enabled) add("TASR")
                             }
                             if (active.isEmpty()) {
                                 "BYPASSED • 100% BIT-PERFECT DIRECT USB"
@@ -159,6 +164,7 @@ fun ParametricEqModalSheet(
                     if (config.enabled) "PEQ • ON" else "PEQ",
                     if (compressorConfig.enabled) "Dynamics • ON" else "Dynamics",
                     if (harmonicsConfig.enabled) "Harmonics • ON" else "Harmonics",
+                    if (tasrConfig.enabled) "TASR • ON" else "TASR",
                     "HYPE"
                 ),
                 selectedIndex = selectedStudioTab,
@@ -172,11 +178,16 @@ fun ParametricEqModalSheet(
                 },
                 label = "audioDspStudioTabTransition"
             ) { activeStudioTab ->
-                if (activeStudioTab == 3) {
+                if (activeStudioTab == 4) {
                     HypeTabContent(
                         audioEngine = audioEngine,
                         onExportJsonFileRequest = onExportJsonFileRequest,
                         onImportJsonFileRequest = onImportJsonFileRequest
+                    )
+                } else if (activeStudioTab == 3) {
+                    TasrTabContent(
+                        state = tasrConfig,
+                        onStateChange = onTasrConfigChange
                     )
                 } else if (activeStudioTab == 2) {
                     HarmonicsTabContent(

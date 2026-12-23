@@ -170,7 +170,8 @@ fun TsrossaApp(audioEngine: AudioEngine) {
         isDacConnected = dacConnection.isDacConnected,
         isPeqEnabled = settingsState.peqConfig.enabled,
         isCompressorEnabled = settingsState.compressorConfig.enabled,
-        isHarmonicsEnabled = settingsState.harmonicsConfig.enabled
+        isHarmonicsEnabled = settingsState.harmonicsConfig.enabled,
+        isTasrEnabled = settingsState.tasrConfig.enabled
     )
     val playbackState = rememberPlaybackStateHolder(
         audioEngine = audioEngine,
@@ -635,6 +636,8 @@ fun TsrossaApp(audioEngine: AudioEngine) {
                 onPendingHarmonicsEnableConfigChange = { modalState.pendingImportHarmonicsEnableConfig = it },
                 harmonicsConfig = settingsState.harmonicsConfig,
                 onHarmonicsConfigChange = { settingsState.harmonicsConfig = it },
+                tasrConfig = settingsState.tasrConfig,
+                onTasrConfigChange = { settingsState.tasrConfig = it },
                 onExportJsonFileRequest = externalActions.requestExportPeqJson,
                 onImportJsonFileRequest = externalActions.requestImportPeqJson
             )

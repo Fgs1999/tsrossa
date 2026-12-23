@@ -21,6 +21,8 @@ import com.yuka.musicplayer.audio.compressor.CompressorPreferencesHelper
 import com.yuka.musicplayer.audio.compressor.SavedCustomCompressorProfile
 import com.yuka.musicplayer.audio.harmonics.HarmonicsDspState
 import com.yuka.musicplayer.audio.harmonics.HarmonicsPreferencesHelper
+import com.yuka.musicplayer.audio.tasr.TasrDspState
+import com.yuka.musicplayer.audio.tasr.TasrPreferencesHelper
 import com.yuka.musicplayer.model.ViewState
 import com.yuka.musicplayer.ui.navigation.DEFAULT_NAV_BAR_TABS
 import com.yuka.musicplayer.ui.navigation.normalizeNavBarTabs
@@ -45,6 +47,7 @@ class AppSettingsStateHolder(
     initialCompressorConfig: CompressorConfig,
     initialSavedCustomCompressorProfile: SavedCustomCompressorProfile?,
     initialHarmonicsConfig: HarmonicsDspState,
+    initialTasrConfig: TasrDspState,
     initialModalBlurEnabled: Boolean,
     initialLastDynamicAccentColor: Color?,
     initialLastDynamicSecondaryColor: Color? = initialLastDynamicAccentColor,
@@ -69,6 +72,7 @@ class AppSettingsStateHolder(
     var compressorConfig by mutableStateOf(initialCompressorConfig)
     var savedCustomCompressorProfile by mutableStateOf(initialSavedCustomCompressorProfile)
     var harmonicsConfig by mutableStateOf(initialHarmonicsConfig)
+    var tasrConfig by mutableStateOf(initialTasrConfig)
     var modalBlurEnabled by mutableStateOf(initialModalBlurEnabled)
     var lastDynamicAccentColor by mutableStateOf(initialLastDynamicAccentColor)
     var lastDynamicSecondaryColor by mutableStateOf(initialLastDynamicSecondaryColor)
@@ -238,6 +242,8 @@ fun rememberAppSettingsState(
                 ?: CompressorPreferencesHelper.loadSavedCustomProfile(sharedPref),
             initialHarmonicsConfig = AudioPlayerManager.cachedHarmonicsConfig
                 ?: HarmonicsPreferencesHelper.load(sharedPref),
+            initialTasrConfig = AudioPlayerManager.cachedTasrConfig
+                ?: TasrPreferencesHelper.load(sharedPref),
             initialModalBlurEnabled = sharedPref.getBoolean("modal_blur_enabled", false),
             initialLastDynamicAccentColor = if (savedAccentArgb != 0) Color(savedAccentArgb) else null,
             initialLastDynamicSecondaryColor = if (savedSecondaryArgb != 0) Color(savedSecondaryArgb) else null,
@@ -257,6 +263,7 @@ fun rememberAppSettingsState(
                     PeqPreferencesHelper.applyToEngine(audioEngine, state.peqConfig)
                     CompressorPreferencesHelper.applyToEngine(audioEngine, state.compressorConfig)
                     HarmonicsPreferencesHelper.applyToEngine(audioEngine, state.harmonicsConfig)
+                    TasrPreferencesHelper.applyToEngine(audioEngine, state.tasrConfig)
                 }
             }
         }

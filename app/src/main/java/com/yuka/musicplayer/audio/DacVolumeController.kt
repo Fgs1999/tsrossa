@@ -83,7 +83,8 @@ fun rememberDacVolumeState(
     isDacConnected: Boolean,
     isPeqEnabled: Boolean,
     isCompressorEnabled: Boolean = false,
-    isHarmonicsEnabled: Boolean = false
+    isHarmonicsEnabled: Boolean = false,
+    isTasrEnabled: Boolean = false
 ): DacVolumeState {
     val coroutineScope = rememberCoroutineScope()
 
@@ -153,13 +154,14 @@ fun rememberDacVolumeState(
     }
     state.applyVolumeModeAtomic = applyVolumeModeAtomic
 
-    val onToggleHardwareVolume: (Boolean) -> Unit = remember(isPeqEnabled, isCompressorEnabled, isHarmonicsEnabled, applyVolumeModeAtomic) {
+    val onToggleHardwareVolume: (Boolean) -> Unit = remember(isPeqEnabled, isCompressorEnabled, isHarmonicsEnabled, isTasrEnabled, applyVolumeModeAtomic) {
         { enabled ->
-            if (enabled && (isPeqEnabled || isCompressorEnabled || isHarmonicsEnabled)) {
+            if (enabled && (isPeqEnabled || isCompressorEnabled || isHarmonicsEnabled || isTasrEnabled)) {
                 val activeModules = buildList {
                     if (isPeqEnabled) add("Parametric EQ")
                     if (isCompressorEnabled) add("Dynamics Compressor")
                     if (isHarmonicsEnabled) add("Analog Harmonics + DTC")
+                    if (isTasrEnabled) add("TASR Adaptive Tone")
                 }
                 val activeModule = if (activeModules.size > 1) {
                     activeModules.joinToString(" and ") + " are"
@@ -183,7 +185,7 @@ fun rememberDacVolumeState(
             val resolvedName = dacName.ifBlank { resolveConnectedDacProductName(audioEngine, true) }
             val newKey = buildVolumePrefKey(resolvedName, true)
             val savedVol = loadSavedVolumeForDac(sharedPref, resolvedName, true)
-            val allowHwMode = state.isHardwareVolumeEnabled && !isPeqEnabled && !isCompressorEnabled && !isHarmonicsEnabled
+            val allowHwMode = state.isHardwareVolumeEnabled && !isPeqEnabled && !isCompressorEnabled && !isHarmonicsEnabled && !isTasrEnabled
             audioEngine.setSoftwareVolume(savedVol)
             audioEngine.setHardwareVolumeEnabled(allowHwMode)
             val hwSupported0 = audioEngine.isHardwareVolumeSupported()
@@ -229,7 +231,7 @@ fun rememberDacVolumeState(
         state.showPeqDspNoticeDialog = false
     }
 
-    LaunchedEffect(isDacConnected, isPeqEnabled, isCompressorEnabled, isHarmonicsEnabled) {
+    LaunchedEffect(isDacConnected, isPeqEnabled, isCompressorEnabled, isHarmonicsEnabled, isTasrEnabled) {
         val dacName = withContext(Dispatchers.IO) {
             resolveConnectedDacProductName(audioEngine, isDacConnected)
         }
@@ -244,7 +246,7 @@ fun rememberDacVolumeState(
             }
         }
         if (isDacConnected) {
-            val allowHwMode = state.isHardwareVolumeEnabled && !isPeqEnabled && !isCompressorEnabled && !isHarmonicsEnabled
+            val allowHwMode = state.isHardwareVolumeEnabled && !isPeqEnabled && !isCompressorEnabled && !isHarmonicsEnabled && !isTasrEnabled
             withContext(Dispatchers.IO) {
                 audioEngine.setHardwareVolumeEnabled(allowHwMode)
             }
