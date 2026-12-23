@@ -23,6 +23,7 @@ add_library(
         state/AudioEngineState.cpp
         dsp/HypeProcessor64.cpp
         dsp/HarmonicsProcessor64.cpp
+        dsp/TasrProcessor64.cpp
         jni/JniPlaybackBridge.cpp
         jni/JniDspBridge.cpp
         jni/JniTelemetryBridge.cpp
