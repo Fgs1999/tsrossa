@@ -33,6 +33,8 @@ public:
         prevCompEffective = false;
     }
 
+    HypeProcessor64 hypeProcessor;
+
     double getWetMixForTest() const { return wetMix; }
     int getLimiterPrefillRemainingForTest() const { return limiterPrefillRemaining; }
     bool isCompressorBypassRampingForTest() const { return compressor.isBypassRamping(); }
@@ -286,7 +288,6 @@ public:
 
 private:
     DynamicsCompressor compressor;
-    HypeProcessor64 hypeProcessor;
     StereoLinkedPeakLimiter limiter;
     MultiChannelTpdfDither dither;
     uint32_t consecutiveSilentFrames = 0;
