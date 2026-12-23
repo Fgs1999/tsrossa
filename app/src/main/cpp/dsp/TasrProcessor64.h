@@ -1,6 +1,7 @@
 #ifndef TSROSSA_TASR_PROCESSOR64_H
 #define TSROSSA_TASR_PROCESSOR64_H
 
+#include <atomic>
 #include <cmath>
 #include <cstdint>
 
@@ -58,5 +59,100 @@ inline double tasrProcessSvf(double x, const TasrSvfCoeffs &c, TasrSvfState &s) 
 
 /** Exact digital magnitude response in dB of the TPT-SVF filter at freqHz. */
 double tasrReconMagnitudeDb(const TasrSvfCoeffs &c, double freqHz, double fs);
+
+struct TasrAnalysisCoeffs {
+    double a1 = 1.0;
+    double a2 = 0.0;
+    double a3 = 0.0;
+    double k = 1.0;
+};
+
+/** Analysis band filters: B1 lowpass, B2..B7 bandpass (Q=1), B8 highpass. */
+TasrAnalysisCoeffs tasrMakeAnalysisCoeffs(int band, double fs);
+
+/** Processes one sample through an analysis band filter. */
+inline double tasrProcessAnalysis(double x, int band, const TasrAnalysisCoeffs &c, TasrSvfState &s) {
+    const double v3 = x - s.ic2;
+    const double v1 = c.a1 * s.ic1 + c.a2 * v3;
+    const double v2 = s.ic2 + c.a2 * s.ic1 + c.a3 * v3;
+    s.ic1 = 2.0 * v1 - s.ic1;
+    s.ic2 = 2.0 * v2 - s.ic2;
+    if (band == 0) return v2;                                  // lowpass
+    if (band == kTasrNumBands - 1) return x - c.k * v1 - v2;   // highpass
+    return c.k * v1;                                           // unity-peak bandpass (Q=1)
+}
+
+/** Linear power gain |H(f)|^2 of analysis band filter (used for targets and tests). */
+double tasrAnalysisResponse(int band, double freqHz, double fs);
+
+struct TasrParams {
+    bool enabled = false;
+    double amount = 3.5;          // 0..10, A = min(1, amount / 7)
+    double gmaxDb = 3.0;          // 3 or 6 dB
+    double attackMs = 80.0;       // 80 ms default
+    double releaseMs = 600.0;     // 600 ms default
+    double toneLowsDb = 0.0;      // -6..+6 dB target offset
+    double toneLoMidsDb = 0.0;
+    double toneHiMidsDb = 0.0;
+    double toneHighsDb = 0.0;
+};
+
+/**
+ * TasrProcessor64 v1 (clean-room adaptive tonal balance processor).
+ * Double precision, stereo, zero allocation and zero locks on processBlock().
+ * Operates on normalized full-scale samples in [-1, 1].
+ */
+class TasrProcessor64 {
+public:
+    static constexpr double kEnergyTauSec = 0.050;
+    static constexpr double kInputPowerTauSec = 0.010;
+    static constexpr double kSilencePower = 1e-6; // -60 dBFS
+
+    TasrProcessor64();
+
+    // Lock-free parameters written from the control/JNI thread.
+    std::atomic<bool> enabled{false};
+    std::atomic<double> amount{3.5};
+    std::atomic<double> gmaxDb{3.0};
+    std::atomic<double> attackMs{80.0};
+    std::atomic<double> releaseMs{600.0};
+    std::atomic<double> toneLowsDb{0.0};
+    std::atomic<double> toneLoMidsDb{0.0};
+    std::atomic<double> toneHiMidsDb{0.0};
+    std::atomic<double> toneHighsDb{0.0};
+
+    void prepare(double sampleRate, int maxBlockFrames = 4096);
+    void resetState();
+    void applyParams(const TasrParams &p);
+    void readParams(TasrParams &p) const;
+
+    // Test/diagnostic accessors (audio thread safe: called from same thread in tests).
+    void analyzeBlockForTest(const double *left, const double *right, int numFrames);
+    double bandLevelDbForTest(int band) const;
+    double bandEnergyForTest(int band) const { return bandEnergy_[band]; }
+    double totalInputPowerForTest() const { return totalPower_; }
+    double sampleRate() const { return sampleRate_; }
+
+    static double clampAmount(double v) { return clamp(v, 0.0, 10.0); }
+
+private:
+    static double clamp(double v, double lo, double hi) {
+        if (v < lo) return lo;
+        if (v > hi) return hi;
+        return v;
+    }
+
+    void analyzeSample(double l, double r);
+
+    double sampleRate_ = 48000.0;
+    int maxBlockFrames_ = 4096;
+    double energyCoeff_ = 0.0007;
+    double inputPowerCoeff_ = 0.0021;
+
+    TasrAnalysisCoeffs analysisCoeffs_[kTasrNumBands];
+    TasrSvfState analysisState_[kTasrNumBands][2];
+    double bandEnergy_[kTasrNumBands]{};
+    double totalPower_ = 0.0;
+};
 
 #endif // TSROSSA_TASR_PROCESSOR64_H
