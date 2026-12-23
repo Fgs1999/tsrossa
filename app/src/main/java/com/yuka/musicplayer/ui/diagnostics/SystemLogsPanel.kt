@@ -53,6 +53,7 @@ fun SystemLogsPanel(
     isHardwareVolumeActive: Boolean = false,
     isPeqEnabled: Boolean = false,
     isCompressorEnabled: Boolean = false,
+    isHypeEnabled: Boolean = false,
     isBitPerfectDirectPass: Boolean = false,
     isGaplessReady: Boolean = false,
     onCopyReport: () -> Unit,
@@ -173,7 +174,8 @@ fun SystemLogsPanel(
                 isHardwareVolumeActive = isHardwareVolumeActive,
                 isBitPerfectDirectPass = isBitPerfectDirectPass,
                 isPeqEnabled = isPeqEnabled,
-                isCompressorEnabled = isCompressorEnabled
+                isCompressorEnabled = isCompressorEnabled,
+                isHypeEnabled = isHypeEnabled
             )
 
             UsbAuditSection(

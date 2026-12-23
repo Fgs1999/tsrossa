@@ -166,12 +166,17 @@ fun resolveDspPipelineStatusLabel(
     isBitPerfectDirectPass: Boolean,
     isPeqEnabled: Boolean,
     isCompressorEnabled: Boolean = false,
+    isHypeEnabled: Boolean = false,
     isHardwareVolumeActive: Boolean = false
 ): String {
     return when {
+        isPeqEnabled && isCompressorEnabled && isHypeEnabled -> "ACTIVE (64-Bit PEQ + Dynamics + HYPE)"
         isPeqEnabled && isCompressorEnabled -> "ACTIVE (64-Bit PEQ + Dynamics)"
+        isPeqEnabled && isHypeEnabled -> "ACTIVE (64-Bit PEQ + HYPE)"
+        isCompressorEnabled && isHypeEnabled -> "ACTIVE (64-Bit Dynamics + HYPE)"
         isPeqEnabled -> "ACTIVE (64-Bit 10-Band PEQ)"
         isCompressorEnabled -> "ACTIVE (64-Bit Dynamics Compressor)"
+        isHypeEnabled -> "ACTIVE (64-Bit Multiband HYPE)"
         isBitPerfectDirectPass -> "BYPASSED (100% Bit-Perfect)"
         !isHardwareVolumeActive -> "ACTIVE (64-Bit Float Gain)"
         else -> "BYPASSED (100% Bit-Perfect)"

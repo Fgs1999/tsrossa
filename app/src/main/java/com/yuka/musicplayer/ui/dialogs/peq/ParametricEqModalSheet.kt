@@ -24,7 +24,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.yuka.musicplayer.audio.AudioEngine
 import com.yuka.musicplayer.audio.peq.PeqConfiguration
+import com.yuka.musicplayer.ui.dialogs.hype.HypeTabContent
 import com.yuka.musicplayer.audio.peq.UserPeqPreset
 import com.yuka.musicplayer.audio.compressor.CompressorConfig
 import com.yuka.musicplayer.audio.compressor.SavedCustomCompressorProfile
@@ -46,6 +48,7 @@ import kotlinx.coroutines.flow.StateFlow
 @Composable
 fun ParametricEqModalSheet(
     visible: Boolean,
+    audioEngine: AudioEngine? = null,
     config: PeqConfiguration,
     userPresets: List<UserPeqPreset> = emptyList(),
     compressorConfig: CompressorConfig = CompressorConfig(),
@@ -144,7 +147,8 @@ fun ParametricEqModalSheet(
             OtoSegmentedPillRow(
                 options = listOf(
                     if (config.enabled) "Parametric EQ • ON" else "Parametric EQ",
-                    if (compressorConfig.enabled) "Dynamics • ON" else "Dynamics"
+                    if (compressorConfig.enabled) "Dynamics • ON" else "Dynamics",
+                    "Multiband HYPE"
                 ),
                 selectedIndex = selectedStudioTab,
                 onSelect = { selectedStudioTab = it }
@@ -157,7 +161,13 @@ fun ParametricEqModalSheet(
                 },
                 label = "audioDspStudioTabTransition"
             ) { activeStudioTab ->
-                if (activeStudioTab == 1) {
+                if (activeStudioTab == 2) {
+                    HypeTabContent(
+                        audioEngine = audioEngine,
+                        onExportJsonFileRequest = onExportJsonFileRequest,
+                        onImportJsonFileRequest = onImportJsonFileRequest
+                    )
+                } else if (activeStudioTab == 1) {
                     DynamicsCompressorTabContent(
                         config = compressorConfig,
                         gainDbFlow = compressorGainDbFlow,

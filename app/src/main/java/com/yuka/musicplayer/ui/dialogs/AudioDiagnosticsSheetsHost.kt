@@ -47,6 +47,7 @@ data class AudioDiagnosticsSheetsState(
     val onToggleHardwareVolume: (Boolean) -> Unit,
     val isPeqEnabled: Boolean,
     val isCompressorEnabled: Boolean,
+    val isHypeEnabled: Boolean = false,
     val peqConfig: PeqConfiguration,
     val userPeqPresets: List<UserPeqPreset>,
     val compressorConfig: CompressorConfig,
@@ -143,6 +144,7 @@ internal fun AudioDiagnosticsSheetsHost(
             isHardwareVolumeActive = state.isHardwareVolumeActive,
             isPeqEnabled = state.isPeqEnabled,
             isCompressorEnabled = state.isCompressorEnabled,
+            isHypeEnabled = state.isHypeEnabled,
             isBitPerfectDirectPass = state.telemetry.isBitPerfectDirectPass,
             isGaplessReady = state.telemetry.isGaplessReady,
             onCopyReport = {
@@ -173,6 +175,7 @@ internal fun AudioDiagnosticsSheetsHost(
         peqConfig = state.peqConfig,
         userPeqPresets = state.userPeqPresets,
         compressorConfig = state.compressorConfig,
+        hypeEnabled = state.isHypeEnabled,
         usbBufferProfile = state.usbBufferProfile,
         onOpenVolumeModal = {
             state.onDismissSignalPathModal()

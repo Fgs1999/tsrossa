@@ -59,6 +59,7 @@ fun SignalPathModalSheet(
     peqConfig: PeqConfiguration,
     userPeqPresets: List<UserPeqPreset>,
     compressorConfig: CompressorConfig,
+    hypeEnabled: Boolean = false,
     usbBufferProfile: Int,
     onOpenVolumeModal: () -> Unit,
     onInspectRawLogs: () -> Unit,
@@ -149,6 +150,7 @@ fun SignalPathModalSheet(
                         peqConfig = peqConfig,
                         userPeqPresets = userPeqPresets,
                         compressorConfig = compressorConfig,
+                        hypeEnabled = hypeEnabled,
                         snapshotProvider = snapshotProvider,
                         hasLiveSnapshotProvider = hasLiveSnapshotProvider
                     )

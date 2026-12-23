@@ -61,6 +61,7 @@ internal fun buildAppSheetBundles(
         onToggleHardwareVolume = dacVolume.onToggleHardwareVolume,
         isPeqEnabled = settingsState.peqConfig.enabled,
         isCompressorEnabled = settingsState.compressorConfig.enabled,
+        isHypeEnabled = audioEngine.isHypeEnabled(),
         peqConfig = settingsState.peqConfig,
         userPeqPresets = settingsState.userPeqPresets,
         compressorConfig = settingsState.compressorConfig,

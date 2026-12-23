@@ -91,6 +91,7 @@ internal fun DspDialogsHost(
 
     ParametricEqModalSheet(
         visible = showPeqModal,
+        audioEngine = audioEngine,
         config = peqConfig,
         userPresets = userPeqPresets,
         compressorConfig = compressorConfig,

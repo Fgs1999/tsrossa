@@ -161,7 +161,8 @@ internal fun EngineConfigSection(
     isHardwareVolumeActive: Boolean,
     isBitPerfectDirectPass: Boolean,
     isPeqEnabled: Boolean,
-    isCompressorEnabled: Boolean
+    isCompressorEnabled: Boolean,
+    isHypeEnabled: Boolean = false
 ) {
     LogSectionHeader("ENGINE CONFIGURATION")
     val accent = LocalAccentColor.current
@@ -186,6 +187,7 @@ internal fun EngineConfigSection(
             isBitPerfectDirectPass = isBitPerfectDirectPass,
             isPeqEnabled = isPeqEnabled,
             isCompressorEnabled = isCompressorEnabled,
+            isHypeEnabled = isHypeEnabled,
             isHardwareVolumeActive = isHardwareVolumeActive
         ),
         accent

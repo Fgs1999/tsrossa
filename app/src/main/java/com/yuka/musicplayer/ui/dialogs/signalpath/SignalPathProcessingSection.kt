@@ -36,6 +36,7 @@ internal fun SignalPathProcessingSection(
     peqConfig: PeqConfiguration,
     userPeqPresets: List<UserPeqPreset>,
     compressorConfig: CompressorConfig,
+    hypeEnabled: Boolean = false,
     snapshotProvider: () -> LiveSignalPathSnapshot,
     hasLiveSnapshotProvider: () -> Boolean
 ) {
@@ -246,7 +247,35 @@ internal fun SignalPathProcessingSection(
                 }
             }
 
-            val limiterActive = snap.peqEffective || snap.compEffective
+            if (hypeEnabled) {
+                SignalPathNodeCard(
+                    title = "Multiband Enhancer (HYPE)",
+                    titleColor = if (snap.hypeEffective) cyan else m3OnSurface(),
+                    icon = { GlyphEqualizer(color = if (snap.hypeEffective) cyan else m3OnSurfaceVariant(), modifier = Modifier.size(20.dp)) },
+                    connectorActive = true,
+                    connectorColor = cyan,
+                    isLast = false
+                ) {
+                    if (snap.hypeEffective) {
+                        Text(
+                            text = "HYPE Active • 3-Band Trajectory ADAA2",
+                            color = m3OnSurface(),
+                            fontFamily = OtoMonoFont,
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.Medium
+                        )
+                    } else {
+                        Text(
+                            text = "Enabled — True Bypass",
+                            color = m3OnSurfaceVariant(),
+                            fontFamily = OtoMonoFont,
+                            fontSize = 11.5.sp
+                        )
+                    }
+                }
+            }
+
+            val limiterActive = snap.peqEffective || snap.compEffective || snap.hypeEffective
             SignalPathNodeCard(
                 title = if (limiterActive) "Lookahead Limiter & TPDF Quantizer" else "64-Bit Float Gain & TPDF Quantizer",
                 titleColor = cyan,
