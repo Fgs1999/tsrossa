@@ -1,0 +1,51 @@
+{
+  "enabled": true,
+  "mix": 0.7,
+  "target": -14.0,
+  "tone": 0.1,
+  "autoGain": true,
+  "finalClipperMode": 1,
+  "fc1": 120.0,
+  "fc2": 3500.0,
+  "bands": [
+    {
+      "compMode": 4,
+      "body": 0.7,
+      "transient": 0.55,
+      "maxGain": 10.0,
+      "gateThreshold": -65.0,
+      "parallelGate": false,
+      "harmMode": 0,
+      "drive": 1.8,
+      "intensity": 0.3,
+      "widthDry": 1.0,
+      "widthWet": 1.0
+    },
+    {
+      "compMode": 3,
+      "body": 0.6,
+      "transient": 0.7,
+      "maxGain": 8.0,
+      "gateThreshold": -55.0,
+      "parallelGate": false,
+      "harmMode": 0,
+      "drive": 1.6,
+      "intensity": 0.3,
+      "widthDry": 1.0,
+      "widthWet": 1.1
+    },
+    {
+      "compMode": 3,
+      "body": 0.55,
+      "transient": 0.75,
+      "maxGain": 7.0,
+      "gateThreshold": -55.0,
+      "parallelGate": false,
+      "harmMode": 1,
+      "drive": 1.5,
+      "intensity": 0.3,
+      "widthDry": 1.0,
+      "widthWet": 1.35
+    }
+  ]
+}

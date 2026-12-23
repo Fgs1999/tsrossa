@@ -19,6 +19,7 @@ import com.yuka.musicplayer.audio.AudioEngine
 import com.yuka.musicplayer.audio.peq.PeqPreferencesHelper
 import com.yuka.musicplayer.audio.harmonics.HarmonicsPreferencesHelper
 import com.yuka.musicplayer.audio.harmonics.HarmonicsDspState
+import com.yuka.musicplayer.audio.hype.HypePreferencesHelper
 import com.yuka.musicplayer.player.PlaybackStateHolder
 import com.yuka.musicplayer.ui.state.shouldPromptDspModeSwitchPolicy
 import com.yuka.musicplayer.update.AppUpdateManager
@@ -148,7 +149,15 @@ fun rememberAppExternalActionsController(
                             Toast.LENGTH_SHORT
                         ).show()
                     } else {
-                        Toast.makeText(context, "Unrecognized PEQ/Harmonics preset file format", Toast.LENGTH_SHORT).show()
+                        val importedHype = HypePreferencesHelper.parseImportText(rawText)
+                        if (importedHype != null) {
+                            val target = importedHype.copy(enabled = true).clamped()
+                            HypePreferencesHelper.importedState.value = target
+                            HypePreferencesHelper.applyToEngine(audioEngine, target)
+                            Toast.makeText(context, "Imported HYPE preset", Toast.LENGTH_SHORT).show()
+                        } else {
+                            Toast.makeText(context, "Unrecognized PEQ/Harmonics/HYPE preset file format", Toast.LENGTH_SHORT).show()
+                        }
                     }
                 }
             } catch (e: Exception) {

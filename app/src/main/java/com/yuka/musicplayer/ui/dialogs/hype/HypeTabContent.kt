@@ -13,6 +13,7 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -26,6 +27,7 @@ import androidx.compose.ui.unit.sp
 import com.yuka.musicplayer.audio.AudioEngine
 import com.yuka.musicplayer.audio.hype.HypeBandState
 import com.yuka.musicplayer.audio.hype.HypeDspState
+import com.yuka.musicplayer.audio.hype.HypePreferencesHelper
 import com.yuka.musicplayer.ui.components.OtoSegmentedPillRow
 import com.yuka.musicplayer.ui.theme.LocalAccentColor
 import com.yuka.musicplayer.ui.theme.ModernSansFont
@@ -50,6 +52,11 @@ fun HypeTabContent(
         mutableStateOf(HypeDspState(enabled = audioEngine?.isHypeEnabled() ?: false))
     }
     var selectedBand by remember { mutableIntStateOf(0) }
+
+    val importedState by HypePreferencesHelper.importedState.collectAsState()
+    LaunchedEffect(importedState) {
+        importedState?.let { state = it }
+    }
 
     LaunchedEffect(state) {
         audioEngine?.let { ae ->
