@@ -107,6 +107,12 @@ public:
     static constexpr double kEnergyTauSec = 0.050;
     static constexpr double kInputPowerTauSec = 0.010;
     static constexpr double kSilencePower = 1e-6; // -60 dBFS
+    static constexpr double kTickSec = 0.0013;     // ~1.3 ms control tick
+    static constexpr double kBypassRampSec = 0.008;
+    static constexpr double kTrimTauSec = 2.0;
+    static constexpr double kTrimMaxDb = 3.0;
+    static constexpr double kGainMaxDb = 6.0;
+    static constexpr double kEmptyBandDb = 24.0;
 
     TasrProcessor64();
 
@@ -126,11 +132,23 @@ public:
     void applyParams(const TasrParams &p);
     void readParams(TasrParams &p) const;
 
+    /** Real-time stereo processing. Input is normalized [-1, 1]. With Amount 0 the buffer is untouched. */
+    void processBlock(double *left, double *right, int numFrames);
+
+    /** True if active or still ramping out its 8 ms bypass ramp (audio thread only). */
+    bool isEngaged() const;
+    double bypassMixForTest() const { return bypassMix_; }
+
     // Test/diagnostic accessors (audio thread safe: called from same thread in tests).
     void analyzeBlockForTest(const double *left, const double *right, int numFrames);
     double bandLevelDbForTest(int band) const;
     double bandEnergyForTest(int band) const { return bandEnergy_[band]; }
     double totalInputPowerForTest() const { return totalPower_; }
+    double bandGainDbForTest(int band) const { return smoothedGainDb_[band]; }
+    double targetBandGainDbForTest(int band) const { return desiredGainDb_[band]; }
+    double trimGainDbForTest() const { return trimDb_; }
+    double matrixEntryForTest(int rowBand, int colFilter) const { return matrix_[rowBand][colFilter]; }
+    void mapDesiredGainsForTest(const double *G, double *outGainDb) const;
     double sampleRate() const { return sampleRate_; }
 
     static double clampAmount(double v) { return clamp(v, 0.0, 10.0); }
@@ -143,16 +161,54 @@ private:
     }
 
     void analyzeSample(double l, double r);
+    void updateControlTick();
+    void computeMatrixAndPinv();
+    static int filterKindForBand(int band);
+    static TasrSvfCoeffs zeroGainReconCoeff(int band, double fs);
+    void resetControlState();
 
     double sampleRate_ = 48000.0;
     int maxBlockFrames_ = 4096;
     double energyCoeff_ = 0.0007;
     double inputPowerCoeff_ = 0.0021;
+    double trimPowerCoeff_ = 0.0;
+    double bypassStep_ = 0.0026;
+    int tickFrames_ = 62;
+    int tickSamplesRemaining_ = 0;
+    bool runtimeReady_ = false;
 
     TasrAnalysisCoeffs analysisCoeffs_[kTasrNumBands];
     TasrSvfState analysisState_[kTasrNumBands][2];
     double bandEnergy_[kTasrNumBands]{};
+    double bandLevelDb_[kTasrNumBands]{};
     double totalPower_ = 0.0;
+
+    // Adaptation state.
+    double matrix_[kTasrNumBands][kTasrNumBands]{};
+    double pinv_[kTasrNumBands][kTasrNumBands]{};
+    double desiredGainDb_[kTasrNumBands]{};
+    double smoothedGainDb_[kTasrNumBands]{};
+    double prevBandLevelDb_[kTasrNumBands]{};
+    bool prevLevelValid_[kTasrNumBands]{};
+    double attackCoeff_[kTasrNumBands]{};
+    double releaseCoeff_[kTasrNumBands]{};
+    double lastAttackMs_ = -1.0;
+    double lastReleaseMs_ = -1.0;
+
+    // Reconstruction filters (per band, stereo state).
+    TasrSvfCoeffs reconCur_[kTasrNumBands]{};
+    TasrSvfCoeffs reconStep_[kTasrNumBands]{};
+    TasrSvfState reconState_[kTasrNumBands][2];
+
+    // Wideband level trim (2 s constant, max +/-3 dB).
+    double inputTrimPower_ = 0.0;
+    double outputTrimPower_ = 0.0;
+    double trimDb_ = 0.0;
+    double trimLinCur_ = 1.0;
+    double trimLinStep_ = 0.0;
+
+    // Internal 8 ms bypass ramp.
+    double bypassMix_ = 0.0;
 };
 
 #endif // TSROSSA_TASR_PROCESSOR64_H
