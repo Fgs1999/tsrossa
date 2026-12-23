@@ -24,6 +24,7 @@ add_library(
         dsp/HypeProcessor64.cpp
         dsp/HarmonicsProcessor64.cpp
         dsp/TasrProcessor64.cpp
+        dsp/BasslanePro64.cpp
         jni/JniPlaybackBridge.cpp
         jni/JniDspBridge.cpp
         jni/JniTelemetryBridge.cpp

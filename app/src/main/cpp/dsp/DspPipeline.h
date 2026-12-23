@@ -10,6 +10,7 @@
 #include "HypeProcessor64.h"
 #include "HarmonicsProcessor64.h"
 #include "TasrProcessor64.h"
+#include "BasslanePro64.h"
 #include "StereoLinkedPeakLimiter.h"
 #include "TpdfDither.h"
 #include "PcmPacker.h"
@@ -30,6 +31,7 @@ public:
         hypeProcessor.prepare(sr, 4096);
         harmonicsProcessor.prepare(sr, 4096);
         tasrProcessor.prepare(static_cast<double>(sr), 4096);
+        basslaneProcessor.prepare(static_cast<double>(sr), 4096);
         consecutiveSilentFrames = 0;
         wetMix = 0.0;
         limiterPrefillRemaining = 0;
@@ -40,6 +42,7 @@ public:
     HypeProcessor64 hypeProcessor;
     HarmonicsProcessor64 harmonicsProcessor;
     TasrProcessor64 tasrProcessor;
+    BasslanePro64 basslaneProcessor;
 
     double getWetMixForTest() const { return wetMix; }
     int getLimiterPrefillRemainingForTest() const { return limiterPrefillRemaining; }
@@ -60,7 +63,8 @@ public:
         const bool hypeEffective = params.hypeEnabled && hypeProcessor.enabled.load(std::memory_order_relaxed);
         const bool harmonicsEffective = params.harmonicsEnabled && harmonicsProcessor.enabled.load(std::memory_order_relaxed);
         const bool tasrEffective = params.tasrEnabled && tasrProcessor.isEngaged();
-        const bool anyModuleActive = peqEffective || compEffective || hypeEffective || harmonicsEffective || tasrEffective;
+        const bool basslaneEffective = params.basslaneEnabled && basslaneProcessor.enabled.load(std::memory_order_relaxed);
+        const bool anyModuleActive = peqEffective || compEffective || hypeEffective || harmonicsEffective || tasrEffective || basslaneEffective;
 
         if (params.forceStateReset) {
             for (int ch = 0; ch < kMaxPeqChannels; ++ch) {
@@ -73,6 +77,7 @@ public:
             hypeProcessor.prepare(activeSr, 4096);
             harmonicsProcessor.prepare(activeSr, 4096);
             tasrProcessor.prepare(static_cast<double>(activeSr), 4096);
+            basslaneProcessor.prepare(static_cast<double>(activeSr), 4096);
             consecutiveSilentFrames = 0;
             limiterPrefillRemaining = 0;
             wetMix = anyModuleActive ? 1.0 : 0.0;
@@ -117,6 +122,7 @@ public:
                     hypeProcessor.prepare(activeSr, 4096);
                     harmonicsProcessor.prepare(activeSr, 4096);
                     tasrProcessor.prepare(static_cast<double>(activeSr), 4096);
+                    basslaneProcessor.prepare(static_cast<double>(activeSr), 4096);
                     limiterPrefillRemaining = limiter.getLookaheadFrames();
                     wetMix = 0.0;
                 }
@@ -149,6 +155,7 @@ public:
             outResult.hypeEffective = false;
             outResult.harmonicsEffective = false;
             outResult.tasrEffective = false;
+            outResult.basslaneEffective = false;
             PcmPacker::packBitPerfectInteger(params, numSamples);
             return;
         }
@@ -161,6 +168,7 @@ public:
         outResult.hypeEffective = hypeEffective;
         outResult.harmonicsEffective = harmonicsEffective;
         outResult.tasrEffective = tasrEffective;
+        outResult.basslaneEffective = basslaneEffective;
 
         const uint32_t chCount = std::min<uint32_t>(params.channels, static_cast<uint32_t>(kMaxPeqChannels));
         const bool need24QuantIn32 = (params.subframeSize == 4 && params.bitResolution == 24);
@@ -234,7 +242,6 @@ public:
             }
 
             if (harmonicsEffective && chCount == 2) {
-                // HarmonicsProcessor64 operates on normalized full-scale [-1, 1] double samples.
                 constexpr double kInvInt32FullScale = 1.0 / 2147483648.0;
                 constexpr double kInt32FullScale = 2147483648.0;
                 double hl = wetSamples[0] * kInvInt32FullScale;
@@ -242,6 +249,16 @@ public:
                 harmonicsProcessor.processBlock(&hl, &hr, 1);
                 wetSamples[0] = hl * kInt32FullScale;
                 wetSamples[1] = hr * kInt32FullScale;
+            }
+
+            if (basslaneEffective && chCount == 2) {
+                constexpr double kInvInt32FullScale = 1.0 / 2147483648.0;
+                constexpr double kInt32FullScale = 2147483648.0;
+                double bl = wetSamples[0] * kInvInt32FullScale;
+                double br = wetSamples[1] * kInvInt32FullScale;
+                basslaneProcessor.processBlock(&bl, &br, 1);
+                wetSamples[0] = bl * kInt32FullScale;
+                wetSamples[1] = br * kInt32FullScale;
             }
 
             if (compEffective) {
