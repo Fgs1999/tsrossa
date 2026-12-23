@@ -12,6 +12,8 @@ import com.yuka.musicplayer.audio.compressor.CompressorConfig
 import com.yuka.musicplayer.audio.compressor.CompressorPreferencesHelper
 import com.yuka.musicplayer.audio.compressor.CompressorPresets
 import com.yuka.musicplayer.audio.compressor.SavedCustomCompressorProfile
+import com.yuka.musicplayer.audio.harmonics.HarmonicsDspState
+import com.yuka.musicplayer.audio.harmonics.HarmonicsPreferencesHelper
 
 internal fun shouldPromptDspModeSwitchPolicy(
     wasModuleEnabled: Boolean,
@@ -36,7 +38,10 @@ internal class DspSettingsController(
     private val setCompressorConfig: (CompressorConfig) -> Unit,
     private val setSavedCustomCompressorProfile: (SavedCustomCompressorProfile?) -> Unit,
     private val setPendingPeqConfig: (PeqConfiguration?) -> Unit,
-    private val setPendingCompConfig: (CompressorConfig?) -> Unit
+    private val setPendingCompConfig: (CompressorConfig?) -> Unit,
+    private val getHarmonicsConfig: () -> HarmonicsDspState,
+    private val setHarmonicsConfig: (HarmonicsDspState) -> Unit,
+    private val setPendingHarmonicsConfig: (HarmonicsDspState?) -> Unit
 ) {
     fun updatePeqConfig(newConfig: PeqConfiguration) {
         val current = getPeqConfig()
@@ -79,6 +84,29 @@ internal class DspSettingsController(
             setCompressorConfig(clamped)
             CompressorPreferencesHelper.save(sharedPref, clamped)
             CompressorPreferencesHelper.applyToEngine(audioEngine, clamped)
+        }
+    }
+
+    fun updateHarmonicsConfig(newConfig: HarmonicsDspState) {
+        val current = getHarmonicsConfig()
+        val clamped = newConfig.clamped()
+        if (shouldPromptDspModeSwitchPolicy(current.enabled, clamped.enabled, dacVolumeState.isHardwareVolumeEnabled)) {
+            setPendingHarmonicsConfig(clamped)
+        } else {
+            setHarmonicsConfig(clamped)
+            HarmonicsPreferencesHelper.save(sharedPref, clamped)
+            HarmonicsPreferencesHelper.applyToEngine(audioEngine, clamped)
+        }
+    }
+
+    fun confirmPendingHarmonicsEnable(targetConfig: HarmonicsDspState?) {
+        setPendingHarmonicsConfig(null)
+        if (targetConfig != null) {
+            val clamped = targetConfig.clamped()
+            dacVolumeState.applyVolumeModeAtomic(false)
+            setHarmonicsConfig(clamped)
+            HarmonicsPreferencesHelper.save(sharedPref, clamped)
+            HarmonicsPreferencesHelper.applyToEngine(audioEngine, clamped)
         }
     }
 

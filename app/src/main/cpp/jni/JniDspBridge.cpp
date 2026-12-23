@@ -228,3 +228,78 @@ Java_com_yuka_musicplayer_audio_AudioEngine_getHypeMeters(JNIEnv *env, jobject t
     buf[9] = hp.gainReductionDb[2].load(std::memory_order_relaxed);
     env->SetDoubleArrayRegion(outMeters, 0, 10, buf);
 }
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_yuka_musicplayer_audio_AudioEngine_nativeSetHarmonicsEnabled(
+    JNIEnv *env, jobject thiz, jboolean enabled) {
+    const bool en = (enabled == JNI_TRUE);
+    auto &hp = g_audioState.dspPipeline.harmonicsProcessor;
+    if (en) {
+        uint32_t sr = g_audioState.sampleRate.load(std::memory_order_relaxed);
+        if (sr > 0) {
+            hp.prepare(static_cast<double>(sr), 4096);
+        }
+    }
+    g_audioState.harmonicsEnabled.store(en, std::memory_order_release);
+    hp.enabled.store(en, std::memory_order_release);
+}
+
+extern "C" JNIEXPORT jboolean JNICALL
+Java_com_yuka_musicplayer_audio_AudioEngine_isHarmonicsEnabled(JNIEnv *env, jobject thiz) {
+    return g_audioState.harmonicsEnabled.load(std::memory_order_relaxed) ? JNI_TRUE : JNI_FALSE;
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_yuka_musicplayer_audio_AudioEngine_nativeSetHarmonicsParams(
+    JNIEnv *env, jobject thiz,
+    jint driveType,
+    jdouble inputGainDb,
+    jdouble drive,
+    jdouble character,
+    jboolean dynamicsEnabled,
+    jdouble dynamics,
+    jint filterPosition,
+    jdouble lowCutHz,
+    jint lowCutPoles,
+    jdouble highCutHz,
+    jint highCutPoles,
+    jdouble dryWet,
+    jdouble outputGainDb,
+    jboolean autoGain) {
+    HarmonicsParams p;
+    p.driveType = static_cast<int>(driveType);
+    p.inputGainDb = static_cast<double>(inputGainDb);
+    p.drive = static_cast<double>(drive);
+    p.character = static_cast<double>(character);
+    p.dynamicsEnabled = (dynamicsEnabled == JNI_TRUE);
+    p.dynamics = static_cast<double>(dynamics);
+    p.filterPosition = static_cast<int>(filterPosition);
+    p.lowCutHz = static_cast<double>(lowCutHz);
+    p.lowCutPoles = static_cast<int>(lowCutPoles);
+    p.highCutHz = static_cast<double>(highCutHz);
+    p.highCutPoles = static_cast<int>(highCutPoles);
+    p.dryWet = static_cast<double>(dryWet);
+    p.outputGainDb = static_cast<double>(outputGainDb);
+    p.autoGainCompensation = (autoGain == JNI_TRUE);
+    g_audioState.dspPipeline.harmonicsProcessor.applyParams(p);
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_yuka_musicplayer_audio_AudioEngine_nativeGetHarmonicsMeters(
+    JNIEnv *env, jobject thiz, jdoubleArray outMeters) {
+    if (!outMeters) return;
+    const jsize len = env->GetArrayLength(outMeters);
+    if (len < 7) return;
+    auto &ht = g_audioState.dspPipeline.harmonicsProcessor.telemetry;
+    jdouble buf[8];
+    buf[0] = ht.inputVuDbL.load(std::memory_order_relaxed);
+    buf[1] = ht.inputVuDbR.load(std::memory_order_relaxed);
+    buf[2] = ht.outputPeakDbL.load(std::memory_order_relaxed);
+    buf[3] = ht.outputPeakDbR.load(std::memory_order_relaxed);
+    buf[4] = ht.thdPercentL.load(std::memory_order_relaxed);
+    buf[5] = ht.thdPercentR.load(std::memory_order_relaxed);
+    buf[6] = ht.dtcGainDb.load(std::memory_order_relaxed);
+    buf[7] = ht.outputPeakDb.load(std::memory_order_relaxed);
+    const jsize count = len >= 8 ? 8 : 7;
+    env->SetDoubleArrayRegion(outMeters, 0, count, buf);
+}

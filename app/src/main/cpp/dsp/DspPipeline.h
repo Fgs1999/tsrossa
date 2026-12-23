@@ -8,6 +8,7 @@
 #include "ParametricEq.h"
 #include "DynamicsCompressor.h"
 #include "HypeProcessor64.h"
+#include "HarmonicsProcessor64.h"
 #include "StereoLinkedPeakLimiter.h"
 #include "TpdfDither.h"
 #include "PcmPacker.h"
@@ -26,6 +27,7 @@ public:
         limiter.reset(sr);
         compressor.reset(sr);
         hypeProcessor.prepare(sr, 4096);
+        harmonicsProcessor.prepare(sr, 4096);
         consecutiveSilentFrames = 0;
         wetMix = 0.0;
         limiterPrefillRemaining = 0;
@@ -34,6 +36,7 @@ public:
     }
 
     HypeProcessor64 hypeProcessor;
+    HarmonicsProcessor64 harmonicsProcessor;
 
     double getWetMixForTest() const { return wetMix; }
     int getLimiterPrefillRemainingForTest() const { return limiterPrefillRemaining; }
@@ -52,7 +55,8 @@ public:
         const bool peqEffective = params.peqEnabled && peqBank.hasActiveFilter;
         const bool compEffective = params.compEnabled && compBank.hasActiveProcessing;
         const bool hypeEffective = params.hypeEnabled && hypeProcessor.enabled.load(std::memory_order_relaxed);
-        const bool anyModuleActive = peqEffective || compEffective || hypeEffective;
+        const bool harmonicsEffective = params.harmonicsEnabled && harmonicsProcessor.enabled.load(std::memory_order_relaxed);
+        const bool anyModuleActive = peqEffective || compEffective || hypeEffective || harmonicsEffective;
 
         if (params.forceStateReset) {
             for (int ch = 0; ch < kMaxPeqChannels; ++ch) {
@@ -63,6 +67,7 @@ public:
             compressor.reset(activeSr);
             limiter.reset(activeSr);
             hypeProcessor.prepare(activeSr, 4096);
+            harmonicsProcessor.prepare(activeSr, 4096);
             consecutiveSilentFrames = 0;
             limiterPrefillRemaining = 0;
             wetMix = anyModuleActive ? 1.0 : 0.0;
@@ -105,6 +110,7 @@ public:
                     }
                     limiter.reset(activeSr);
                     hypeProcessor.prepare(activeSr, 4096);
+                    harmonicsProcessor.prepare(activeSr, 4096);
                     limiterPrefillRemaining = limiter.getLookaheadFrames();
                     wetMix = 0.0;
                 }
@@ -135,6 +141,7 @@ public:
             outResult.peqEffective = false;
             outResult.compEffective = false;
             outResult.hypeEffective = false;
+            outResult.harmonicsEffective = false;
             PcmPacker::packBitPerfectInteger(params, numSamples);
             return;
         }
@@ -145,6 +152,7 @@ public:
         outResult.peqEffective = peqEffective;
         outResult.compEffective = compEffective;
         outResult.hypeEffective = hypeEffective;
+        outResult.harmonicsEffective = harmonicsEffective;
 
         const uint32_t chCount = std::min<uint32_t>(params.channels, static_cast<uint32_t>(kMaxPeqChannels));
         const bool need24QuantIn32 = (params.subframeSize == 4 && params.bitResolution == 24);
@@ -200,6 +208,17 @@ public:
                 hypeProcessor.processBlock(&hl, &hr, 1);
                 wetSamples[0] = hl;
                 wetSamples[1] = hr;
+            }
+
+            if (harmonicsEffective && chCount == 2) {
+                // HarmonicsProcessor64 operates on normalized full-scale [-1, 1] double samples.
+                constexpr double kInvInt32FullScale = 1.0 / 2147483648.0;
+                constexpr double kInt32FullScale = 2147483648.0;
+                double hl = wetSamples[0] * kInvInt32FullScale;
+                double hr = wetSamples[1] * kInvInt32FullScale;
+                harmonicsProcessor.processBlock(&hl, &hr, 1);
+                wetSamples[0] = hl * kInt32FullScale;
+                wetSamples[1] = hr * kInt32FullScale;
             }
 
             if (compEffective) {

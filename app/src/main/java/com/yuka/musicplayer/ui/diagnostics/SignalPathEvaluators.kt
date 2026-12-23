@@ -120,6 +120,7 @@ fun resolveEffectiveOutputBitDepth(
     isHardwareVolumeActive: Boolean,
     isPeqEnabled: Boolean,
     isCompressorEnabled: Boolean = false,
+    isHarmonicsEnabled: Boolean = false,
     isPlaying: Boolean = false
 ): Int {
     if (isPlaying && rawNegotiatedBitDepth > 0) {
@@ -136,7 +137,7 @@ fun resolveEffectiveOutputBitDepth(
     val effectiveSource = if (sourceBitDepth > 0) sourceBitDepth else rawNegotiatedBitDepth
     if (effectiveSource <= 0) return rawNegotiatedBitDepth
 
-    val usePureOneToOneNative = isHardwareVolumeActive && !isPeqEnabled && !isCompressorEnabled
+    val usePureOneToOneNative = isHardwareVolumeActive && !isPeqEnabled && !isCompressorEnabled && !isHarmonicsEnabled
     return if (usePureOneToOneNative) {
         when {
             supportedSet.contains(effectiveSource) -> effectiveSource
@@ -167,8 +168,18 @@ fun resolveDspPipelineStatusLabel(
     isPeqEnabled: Boolean,
     isCompressorEnabled: Boolean = false,
     isHypeEnabled: Boolean = false,
-    isHardwareVolumeActive: Boolean = false
+    isHardwareVolumeActive: Boolean = false,
+    isHarmonicsEnabled: Boolean = false
 ): String {
+    if (isHarmonicsEnabled) {
+        val parts = buildList {
+            if (isPeqEnabled) add("PEQ")
+            if (isCompressorEnabled) add("Dynamics")
+            if (isHypeEnabled) add("HYPE")
+            add("Harmonics + DTC")
+        }
+        return "ACTIVE (64-Bit ${parts.joinToString(" + ")})"
+    }
     return when {
         isPeqEnabled && isCompressorEnabled && isHypeEnabled -> "ACTIVE (64-Bit PEQ + Dynamics + HYPE)"
         isPeqEnabled && isCompressorEnabled -> "ACTIVE (64-Bit PEQ + Dynamics)"

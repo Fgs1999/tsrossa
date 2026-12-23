@@ -204,6 +204,7 @@ Java_com_yuka_musicplayer_audio_AudioEngine_readLiveSignalPathSnapshot(
     const bool peqEff = g_audioState.lastPeqEffective.load(std::memory_order_relaxed);
     const bool compEff = g_audioState.lastCompEffective.load(std::memory_order_relaxed);
     const bool hypeEff = g_audioState.lastHypeEffective.load(std::memory_order_relaxed);
+    const bool harmonicsEff = g_audioState.lastHarmonicsEffective.load(std::memory_order_relaxed);
     const bool hasNext = g_audioState.hasNextTrack.load(std::memory_order_relaxed);
     const bool isAsync = g_audioState.isAsync.load(std::memory_order_relaxed);
     const bool mlockOk = g_audioState.isMlockActive.load(std::memory_order_relaxed);
@@ -243,6 +244,7 @@ Java_com_yuka_musicplayer_audio_AudioEngine_readLiveSignalPathSnapshot(
     if (peqEff)     flags |= (1 << 2);
     if (compEff)    flags |= (1 << 3);
     if (hypeEff)    flags |= (1 << 9);
+    if (harmonicsEff) flags |= (1 << 10);
     if (hasNext)    flags |= (1 << 4);
     if (isAsync)    flags |= (1 << 5);
     if (mlockOk)    flags |= (1 << 6);

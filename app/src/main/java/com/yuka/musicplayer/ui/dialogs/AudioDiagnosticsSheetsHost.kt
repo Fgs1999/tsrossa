@@ -14,6 +14,7 @@ import com.yuka.musicplayer.audio.AudioEngine
 import com.yuka.musicplayer.audio.peq.PeqConfiguration
 import com.yuka.musicplayer.audio.peq.UserPeqPreset
 import com.yuka.musicplayer.audio.compressor.CompressorConfig
+import com.yuka.musicplayer.audio.harmonics.HarmonicsDspState
 import com.yuka.musicplayer.model.TrackInfo
 import com.yuka.musicplayer.model.ViewState
 import com.yuka.musicplayer.ui.components.CyberBottomSheet
@@ -61,7 +62,9 @@ data class AudioDiagnosticsSheetsState(
     val onTriggerDacWarmup: () -> Unit = {},
     val showVolumeModal: Boolean = false,
     val onDismissVolumeModal: () -> Unit = {},
-    val onOpenVolumeModal: () -> Unit = {}
+    val onOpenVolumeModal: () -> Unit = {},
+    val isHarmonicsEnabled: Boolean = false,
+    val harmonicsConfig: HarmonicsDspState = HarmonicsDspState()
 )
 
 @Composable
@@ -117,7 +120,10 @@ internal fun AudioDiagnosticsSheetsHost(
                 isCompressorEnabled = state.isCompressorEnabled,
                 isHardwareVolumeActive = state.isHardwareVolumeActive,
                 isBitPerfectDirectPass = state.telemetry.isBitPerfectDirectPass,
-                isGaplessReady = state.telemetry.isGaplessReady
+                isGaplessReady = state.telemetry.isGaplessReady,
+                isHarmonicsEnabled = state.isHarmonicsEnabled,
+                harmonicsDriveType = state.harmonicsConfig.driveType,
+                harmonicsDynamicsEnabled = state.harmonicsConfig.dynamicsEnabled
             )
         }
 
@@ -145,6 +151,9 @@ internal fun AudioDiagnosticsSheetsHost(
             isPeqEnabled = state.isPeqEnabled,
             isCompressorEnabled = state.isCompressorEnabled,
             isHypeEnabled = state.isHypeEnabled,
+            isHarmonicsEnabled = state.isHarmonicsEnabled,
+            harmonicsDriveType = state.harmonicsConfig.driveType,
+            harmonicsDynamicsEnabled = state.harmonicsConfig.dynamicsEnabled,
             isBitPerfectDirectPass = state.telemetry.isBitPerfectDirectPass,
             isGaplessReady = state.telemetry.isGaplessReady,
             onCopyReport = {
@@ -175,6 +184,7 @@ internal fun AudioDiagnosticsSheetsHost(
         peqConfig = state.peqConfig,
         userPeqPresets = state.userPeqPresets,
         compressorConfig = state.compressorConfig,
+        harmonicsConfig = state.harmonicsConfig,
         hypeEnabled = state.isHypeEnabled,
         usbBufferProfile = state.usbBufferProfile,
         onOpenVolumeModal = {

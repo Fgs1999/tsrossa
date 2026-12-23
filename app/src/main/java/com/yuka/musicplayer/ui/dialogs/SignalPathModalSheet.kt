@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.sp
 import com.yuka.musicplayer.audio.peq.PeqConfiguration
 import com.yuka.musicplayer.audio.peq.UserPeqPreset
 import com.yuka.musicplayer.audio.compressor.CompressorConfig
+import com.yuka.musicplayer.audio.harmonics.HarmonicsDspState
 import com.yuka.musicplayer.model.TrackInfo
 import com.yuka.musicplayer.ui.components.CyberBottomSheet
 import com.yuka.musicplayer.ui.components.glyphs.GlyphInfo
@@ -59,6 +60,7 @@ fun SignalPathModalSheet(
     peqConfig: PeqConfiguration,
     userPeqPresets: List<UserPeqPreset>,
     compressorConfig: CompressorConfig,
+    harmonicsConfig: HarmonicsDspState = HarmonicsDspState(),
     hypeEnabled: Boolean = false,
     usbBufferProfile: Int,
     onOpenVolumeModal: () -> Unit,
@@ -150,6 +152,7 @@ fun SignalPathModalSheet(
                         peqConfig = peqConfig,
                         userPeqPresets = userPeqPresets,
                         compressorConfig = compressorConfig,
+                        harmonicsConfig = harmonicsConfig,
                         hypeEnabled = hypeEnabled,
                         snapshotProvider = snapshotProvider,
                         hasLiveSnapshotProvider = hasLiveSnapshotProvider

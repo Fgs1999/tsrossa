@@ -52,7 +52,8 @@ fun rememberDacTelemetry(
     isHardwareVolumeEnabled: Boolean = false,
     isHardwareVolumeActive: Boolean = false,
     isPeqEnabled: Boolean = false,
-    isCompressorEnabled: Boolean = false
+    isCompressorEnabled: Boolean = false,
+    isHarmonicsEnabled: Boolean = false
 ): DacTelemetryState {
     var uacVersion by remember { mutableIntStateOf(0) }
     var claimedInterfaces by remember { mutableStateOf("") }
@@ -94,6 +95,7 @@ fun rememberDacTelemetry(
                     isHardwareVolumeActive = isHardwareVolumeActive,
                     isPeqEnabled = isPeqEnabled,
                     isCompressorEnabled = isCompressorEnabled,
+                    isHarmonicsEnabled = isHarmonicsEnabled,
                     isPlaying = isPlaying
                 )
                 val effRate = rawRate.takeIf { it > 0 } ?: (currentTrack?.sampleRateHz ?: 0)
@@ -153,6 +155,7 @@ fun rememberDacTelemetry(
         isHardwareVolumeActive,
         isPeqEnabled,
         isCompressorEnabled,
+        isHarmonicsEnabled,
         supportedBitDepths
     ) {
         if (isDacConnected) {
@@ -170,6 +173,7 @@ fun rememberDacTelemetry(
                     isHardwareVolumeActive = isHardwareVolumeActive,
                     isPeqEnabled = isPeqEnabled,
                     isCompressorEnabled = isCompressorEnabled,
+                    isHarmonicsEnabled = isHarmonicsEnabled,
                     isPlaying = isPlaying
                 )
                 val hwLocked = audioEngine.isHardwareVolumeLockedBySystem()
@@ -196,7 +200,7 @@ fun rememberDacTelemetry(
         }
     }
 
-    LaunchedEffect(isDacConnected, isDiagnosticsOpen, isHardwareVolumeActive, isPeqEnabled, isCompressorEnabled, isPlaying) {
+    LaunchedEffect(isDacConnected, isDiagnosticsOpen, isHardwareVolumeActive, isPeqEnabled, isCompressorEnabled, isHarmonicsEnabled, isPlaying) {
         if (isDacConnected && isDiagnosticsOpen) {
             // Defer telemetry loop by 220ms so CyberBottomSheet entrance spring animation completes smoothly at 60/120 FPS
             delay(220L)
@@ -220,6 +224,7 @@ fun rememberDacTelemetry(
                         isHardwareVolumeActive = isHardwareVolumeActive,
                         isPeqEnabled = isPeqEnabled,
                         isCompressorEnabled = isCompressorEnabled,
+                        isHarmonicsEnabled = isHarmonicsEnabled,
                         isPlaying = isPlaying
                     )
                     val errCount = audioEngine.getRecentErrorCount()

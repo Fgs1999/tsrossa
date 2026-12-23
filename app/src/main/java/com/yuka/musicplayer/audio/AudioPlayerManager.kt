@@ -4,6 +4,7 @@ import android.content.Context
 import android.util.Log
 import com.yuka.musicplayer.audio.compressor.CompressorConfig
 import com.yuka.musicplayer.audio.compressor.SavedCustomCompressorProfile
+import com.yuka.musicplayer.audio.harmonics.HarmonicsDspState
 import com.yuka.musicplayer.data.stats.PlaybackActivityRecorder
 import com.yuka.musicplayer.model.PlaybackSource
 import com.yuka.musicplayer.model.TrackInfo
@@ -55,6 +56,10 @@ object AudioPlayerManager {
 
     @Volatile
     var cachedCustomCompressorProfile: SavedCustomCompressorProfile? = null
+        private set
+
+    @Volatile
+    var cachedHarmonicsConfig: HarmonicsDspState? = null
         private set
 
     @Volatile
@@ -137,6 +142,7 @@ object AudioPlayerManager {
                 cachedUserPeqPresets = snapshot.userPeqPresets
                 cachedCompressorConfig = snapshot.compressorConfig
                 cachedCustomCompressorProfile = snapshot.customCompressorProfile
+                cachedHarmonicsConfig = snapshot.harmonicsConfig
                 hasAppliedInitialAudioPrefs = true
             },
             onBootReady = { isInitialized = true },

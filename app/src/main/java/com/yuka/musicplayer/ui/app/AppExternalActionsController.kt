@@ -17,6 +17,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import com.yuka.musicplayer.audio.AudioEngine
 import com.yuka.musicplayer.audio.peq.PeqPreferencesHelper
+import com.yuka.musicplayer.audio.harmonics.HarmonicsPreferencesHelper
+import com.yuka.musicplayer.audio.harmonics.HarmonicsDspState
 import com.yuka.musicplayer.player.PlaybackStateHolder
 import com.yuka.musicplayer.ui.state.shouldPromptDspModeSwitchPolicy
 import com.yuka.musicplayer.update.AppUpdateManager
@@ -121,7 +123,33 @@ fun rememberAppExternalActionsController(
                     }
                     Toast.makeText(context, "Imported ${newlyImported.size} preset(s) ('${active.name}')", Toast.LENGTH_SHORT).show()
                 } else {
-                    Toast.makeText(context, "Unrecognized PEQ preset file format", Toast.LENGTH_SHORT).show()
+                    val importedHarmonics = HarmonicsPreferencesHelper.parseImportText(rawText)
+                    if (importedHarmonics != null) {
+                        val targetConfig = importedHarmonics.copy(enabled = true).clamped()
+                        val hwModeEnabled = sharedPref.getBoolean("dac_hw_volume_enabled", false)
+                        if (shouldPromptDspModeSwitchPolicy(
+                                wasModuleEnabled = settingsState.harmonicsConfig.enabled,
+                                willEnableModule = true,
+                                isHardwareVolumeEnabled = hwModeEnabled
+                            )
+                        ) {
+                            val savedOffConfig = targetConfig.copy(enabled = false)
+                            settingsState.harmonicsConfig = savedOffConfig
+                            HarmonicsPreferencesHelper.save(sharedPref, savedOffConfig)
+                            modalState.pendingImportHarmonicsEnableConfig = targetConfig
+                        } else {
+                            settingsState.harmonicsConfig = targetConfig
+                            HarmonicsPreferencesHelper.save(sharedPref, targetConfig)
+                            HarmonicsPreferencesHelper.applyToEngine(audioEngine, targetConfig)
+                        }
+                        Toast.makeText(
+                            context,
+                            "Imported Harmonics preset (${HarmonicsDspState.driveLabel(targetConfig.driveType)})",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    } else {
+                        Toast.makeText(context, "Unrecognized PEQ/Harmonics preset file format", Toast.LENGTH_SHORT).show()
+                    }
                 }
             } catch (e: Exception) {
                 Toast.makeText(context, "Failed to read file: ${e.message}", Toast.LENGTH_SHORT).show()

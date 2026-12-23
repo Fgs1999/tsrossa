@@ -169,7 +169,8 @@ fun TsrossaApp(audioEngine: AudioEngine) {
         sharedPref = sharedPref,
         isDacConnected = dacConnection.isDacConnected,
         isPeqEnabled = settingsState.peqConfig.enabled,
-        isCompressorEnabled = settingsState.compressorConfig.enabled
+        isCompressorEnabled = settingsState.compressorConfig.enabled,
+        isHarmonicsEnabled = settingsState.harmonicsConfig.enabled
     )
     val playbackState = rememberPlaybackStateHolder(
         audioEngine = audioEngine,
@@ -222,7 +223,8 @@ fun TsrossaApp(audioEngine: AudioEngine) {
         isHardwareVolumeEnabled = dacVolume.isHardwareVolumeEnabled,
         isHardwareVolumeActive = dacVolume.isHardwareVolumeActive,
         isPeqEnabled = settingsState.peqConfig.enabled,
-        isCompressorEnabled = settingsState.compressorConfig.enabled
+        isCompressorEnabled = settingsState.compressorConfig.enabled,
+        isHarmonicsEnabled = settingsState.harmonicsConfig.enabled
     )
     val focusManager = LocalFocusManager.current
     val queueRevealFractionRef = remember { mutableFloatStateOf(0f) }
@@ -629,6 +631,10 @@ fun TsrossaApp(audioEngine: AudioEngine) {
                 onCompressorConfigChange = { settingsState.compressorConfig = it },
                 savedCustomCompressorProfile = settingsState.savedCustomCompressorProfile,
                 onSavedCustomCompressorProfileChange = { settingsState.savedCustomCompressorProfile = it },
+                pendingHarmonicsEnableConfig = modalState.pendingImportHarmonicsEnableConfig,
+                onPendingHarmonicsEnableConfigChange = { modalState.pendingImportHarmonicsEnableConfig = it },
+                harmonicsConfig = settingsState.harmonicsConfig,
+                onHarmonicsConfigChange = { settingsState.harmonicsConfig = it },
                 onExportJsonFileRequest = externalActions.requestExportPeqJson,
                 onImportJsonFileRequest = externalActions.requestImportPeqJson
             )

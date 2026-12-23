@@ -12,6 +12,7 @@ import com.yuka.musicplayer.audio.peq.PeqConfiguration
 import com.yuka.musicplayer.audio.peq.UserPeqPreset
 import com.yuka.musicplayer.audio.compressor.CompressorConfig
 import com.yuka.musicplayer.audio.compressor.SavedCustomCompressorProfile
+import com.yuka.musicplayer.audio.harmonics.HarmonicsDspState
 import com.yuka.musicplayer.player.PlaybackStateHolder
 import com.yuka.musicplayer.ui.dialogs.peq.ParametricEqModalSheet
 import com.yuka.musicplayer.ui.dialogs.PeqDspSwitchNoticeDialog
@@ -51,6 +52,10 @@ internal fun DspDialogsHost(
     onCompressorConfigChange: (CompressorConfig) -> Unit,
     savedCustomCompressorProfile: SavedCustomCompressorProfile?,
     onSavedCustomCompressorProfileChange: (SavedCustomCompressorProfile?) -> Unit,
+    pendingHarmonicsEnableConfig: HarmonicsDspState? = null,
+    onPendingHarmonicsEnableConfigChange: (HarmonicsDspState?) -> Unit = {},
+    harmonicsConfig: HarmonicsDspState = HarmonicsDspState(),
+    onHarmonicsConfigChange: (HarmonicsDspState) -> Unit = {},
     onExportJsonFileRequest: (String, String) -> Unit,
     onImportJsonFileRequest: () -> Unit
 ) {
@@ -61,10 +66,16 @@ internal fun DspDialogsHost(
         onPendingPeqEnableConfigChange(cfg)
     }
     val pendingCompEnableConfigState = remember { mutableStateOf<CompressorConfig?>(null) }
+    val localPendingHarmonicsState = remember { mutableStateOf<HarmonicsDspState?>(null) }
+    val activePendingHarmonicsConfig = pendingHarmonicsEnableConfig ?: localPendingHarmonicsState.value
+    val setPendingHarmonicsConfig: (HarmonicsDspState?) -> Unit = { cfg ->
+        localPendingHarmonicsState.value = cfg
+        onPendingHarmonicsEnableConfigChange(cfg)
+    }
 
     val controller = remember(
         context, sharedPref, audioEngine, dacVolumeState,
-        peqConfig, userPeqPresets, compressorConfig
+        peqConfig, userPeqPresets, compressorConfig, harmonicsConfig
     ) {
         DspSettingsController(
             context = context,
@@ -79,7 +90,10 @@ internal fun DspDialogsHost(
             setCompressorConfig = onCompressorConfigChange,
             setSavedCustomCompressorProfile = onSavedCustomCompressorProfileChange,
             setPendingPeqConfig = setPendingPeqConfig,
-            setPendingCompConfig = { pendingCompEnableConfigState.value = it }
+            setPendingCompConfig = { pendingCompEnableConfigState.value = it },
+            getHarmonicsConfig = { harmonicsConfig },
+            setHarmonicsConfig = onHarmonicsConfigChange,
+            setPendingHarmonicsConfig = setPendingHarmonicsConfig
         )
     }
 
@@ -95,10 +109,12 @@ internal fun DspDialogsHost(
         config = peqConfig,
         userPresets = userPeqPresets,
         compressorConfig = compressorConfig,
+        harmonicsConfig = harmonicsConfig,
         savedCustomCompressorProfile = savedCustomCompressorProfile,
         compressorGainDbFlow = compressorGainDbFlow,
         onConfigChange = controller::updatePeqConfig,
         onCompressorConfigChange = controller::updateCompressorConfig,
+        onHarmonicsConfigChange = controller::updateHarmonicsConfig,
         onSaveCustomCompressorProfile = controller::saveCustomCompressorProfile,
         onDeleteCustomCompressorProfile = controller::deleteCustomCompressorProfile,
         onSaveUserPreset = controller::saveUserPeqPreset,
@@ -132,9 +148,21 @@ internal fun DspDialogsHost(
     )
 
     PeqDspSwitchNoticeDialog(
+        visible = activePendingHarmonicsConfig != null && dacVolumeState.isHardwareVolumeEnabled,
+        title = "Switch to Universal 64-Bit DSP?",
+        subtitle = "Analog Harmonics + DTC Activation Consent",
+        message = "Enabling Analog Harmonics + Dynamic Transient Control (ADAA2) will switch the audio output pipeline to Universal 64-Bit DSP mode so the 5 saturation models, TPT filters, DTC lookahead and phase-aligned dry/wet path run in 64-bit floating point with zero allocations.\n\nDo you want to switch to Universal 64-Bit DSP and enable Harmonics + DTC?",
+        confirmText = "Yes",
+        cancelText = "No",
+        onConfirm = { controller.confirmPendingHarmonicsEnable(activePendingHarmonicsConfig) },
+        onDismissRequest = { setPendingHarmonicsConfig(null) }
+    )
+
+    PeqDspSwitchNoticeDialog(
         visible = dacVolumeState.showPeqDspNoticeDialog &&
             activePendingPeqConfig == null &&
-            pendingCompEnableConfigState.value == null,
+            pendingCompEnableConfigState.value == null &&
+            activePendingHarmonicsConfig == null,
         message = dacVolumeState.peqDspNoticeMessage,
         onDismissRequest = { dacVolumeState.showPeqDspNoticeDialog = false }
     )

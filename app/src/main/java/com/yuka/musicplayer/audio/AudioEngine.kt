@@ -221,6 +221,27 @@ class AudioEngine {
     external fun setHypeBand(band: Int, compMode: Int, body: Double, transient: Double, maxGain: Double, gateThreshold: Double, parallelGate: Boolean, harmMode: Int, drive: Double, intensity: Double, widthDry: Double, widthWet: Double)
     external fun getHypeMeters(outMeters: DoubleArray)
 
+    // Analog Harmonics + Dynamic Transient Control (64-bit ADAA2)
+    external fun nativeSetHarmonicsEnabled(enabled: Boolean)
+    external fun isHarmonicsEnabled(): Boolean
+    external fun nativeSetHarmonicsParams(
+        driveType: Int,
+        inputGainDb: Double,
+        drive: Double,
+        character: Double,
+        dynamicsEnabled: Boolean,
+        dynamics: Double,
+        filterPosition: Int,
+        lowCutHz: Double,
+        lowCutPoles: Int,
+        highCutHz: Double,
+        highCutPoles: Int,
+        dryWet: Double,
+        outputGainDb: Double,
+        autoGain: Boolean
+    )
+    external fun nativeGetHarmonicsMeters(outMeters: DoubleArray)
+
     // Batched Zero-Allocation Lock-Free Signal Path Snapshot (7 floats, 6 ints)
     external fun readLiveSignalPathSnapshot(outFloats: FloatArray, outInts: IntArray): Boolean
 

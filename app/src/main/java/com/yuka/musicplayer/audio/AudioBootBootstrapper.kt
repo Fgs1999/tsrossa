@@ -8,6 +8,8 @@ import android.util.Log
 import com.yuka.musicplayer.audio.compressor.CompressorConfig
 import com.yuka.musicplayer.audio.compressor.CompressorPreferencesHelper
 import com.yuka.musicplayer.audio.compressor.SavedCustomCompressorProfile
+import com.yuka.musicplayer.audio.harmonics.HarmonicsDspState
+import com.yuka.musicplayer.audio.harmonics.HarmonicsPreferencesHelper
 import com.yuka.musicplayer.core.prefs.AppPreferences
 import org.json.JSONObject
 import java.util.concurrent.CountDownLatch
@@ -23,7 +25,8 @@ internal data class InitialDspPrefsSnapshot(
     val peqConfig: PeqConfiguration,
     val userPeqPresets: List<UserPeqPreset>,
     val compressorConfig: CompressorConfig,
-    val customCompressorProfile: SavedCustomCompressorProfile?
+    val customCompressorProfile: SavedCustomCompressorProfile?,
+    val harmonicsConfig: HarmonicsDspState
 )
 
 /**
@@ -129,18 +132,21 @@ internal object AudioBootBootstrapper {
         val userPresets = PeqPreferencesHelper.loadUserPresets(prefs)
         val compConfig = CompressorPreferencesHelper.load(prefs)
         val savedCustomComp = CompressorPreferencesHelper.loadSavedCustomProfile(prefs)
+        val harmonicsConfig = HarmonicsPreferencesHelper.load(prefs)
 
         PeqPreferencesHelper.applyToEngine(audioEngine, peqConfig)
         CompressorPreferencesHelper.applyToEngine(audioEngine, compConfig)
+        HarmonicsPreferencesHelper.applyToEngine(audioEngine, harmonicsConfig)
         val initialHwVol = prefs.getBoolean("dac_hw_volume_enabled", false) &&
-            !peqConfig.enabled && !compConfig.enabled
+            !peqConfig.enabled && !compConfig.enabled && !harmonicsConfig.enabled
         audioEngine.setHardwareVolumeEnabled(initialHwVol)
 
         return InitialDspPrefsSnapshot(
             peqConfig = peqConfig,
             userPeqPresets = userPresets,
             compressorConfig = compConfig,
-            customCompressorProfile = savedCustomComp
+            customCompressorProfile = savedCustomComp,
+            harmonicsConfig = harmonicsConfig
         )
     }
 
@@ -166,9 +172,11 @@ internal object AudioBootBootstrapper {
                 val currentPrefs = AppPreferences.get(context)
                 val currentPeq = PeqPreferencesHelper.load(currentPrefs)
                 val currentComp = CompressorPreferencesHelper.load(currentPrefs)
+                val currentHarmonics = HarmonicsPreferencesHelper.load(currentPrefs)
                 AudioEngine.applyBufferProfile(currentPrefs.getInt("usb_buffer_profile", 1))
                 PeqPreferencesHelper.applyToEngine(audioEngine, currentPeq)
                 CompressorPreferencesHelper.applyToEngine(audioEngine, currentComp)
+                HarmonicsPreferencesHelper.applyToEngine(audioEngine, currentHarmonics)
                 val dacName = try {
                     JSONObject(audioEngine.getDacInfo()).optString("productName", "USB DAC")
                 } catch (_: Exception) {
@@ -176,7 +184,7 @@ internal object AudioBootBootstrapper {
                 }
                 val savedVol = loadSavedVolumeForDac(currentPrefs, dacName, true)
                 val hwVolEnabled = currentPrefs.getBoolean("dac_hw_volume_enabled", false) &&
-                    !currentPeq.enabled && !currentComp.enabled
+                    !currentPeq.enabled && !currentComp.enabled && !currentHarmonics.enabled
                 audioEngine.setSoftwareVolume(savedVol)
                 audioEngine.setHardwareVolumeEnabled(hwVolEnabled)
                 // Activate phone speaker redirection immediately for both Standby/PAUSE and PLAY (#NOTE 1)

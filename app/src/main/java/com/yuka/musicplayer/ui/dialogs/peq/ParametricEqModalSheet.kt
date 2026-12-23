@@ -27,9 +27,11 @@ import androidx.compose.ui.unit.sp
 import com.yuka.musicplayer.audio.AudioEngine
 import com.yuka.musicplayer.audio.peq.PeqConfiguration
 import com.yuka.musicplayer.ui.dialogs.hype.HypeTabContent
+import com.yuka.musicplayer.ui.dialogs.harmonics.HarmonicsTabContent
 import com.yuka.musicplayer.audio.peq.UserPeqPreset
 import com.yuka.musicplayer.audio.compressor.CompressorConfig
 import com.yuka.musicplayer.audio.compressor.SavedCustomCompressorProfile
+import com.yuka.musicplayer.audio.harmonics.HarmonicsDspState
 import com.yuka.musicplayer.ui.components.CyberBottomSheet
 import com.yuka.musicplayer.ui.components.glyphs.GlyphEqualizer
 import com.yuka.musicplayer.ui.components.OtoSegmentedPillRow
@@ -52,10 +54,12 @@ fun ParametricEqModalSheet(
     config: PeqConfiguration,
     userPresets: List<UserPeqPreset> = emptyList(),
     compressorConfig: CompressorConfig = CompressorConfig(),
+    harmonicsConfig: HarmonicsDspState = HarmonicsDspState(),
     savedCustomCompressorProfile: SavedCustomCompressorProfile? = null,
     compressorGainDbFlow: StateFlow<Float> = remember { MutableStateFlow(0.0f) },
     onConfigChange: (PeqConfiguration) -> Unit,
     onCompressorConfigChange: (CompressorConfig) -> Unit = {},
+    onHarmonicsConfigChange: (HarmonicsDspState) -> Unit = {},
     onSaveCustomCompressorProfile: (String) -> Unit = {},
     onDeleteCustomCompressorProfile: () -> Unit = {},
     onSaveUserPreset: (name: String, overwriteId: String?) -> Unit = { _, _ -> },
@@ -75,7 +79,7 @@ fun ParametricEqModalSheet(
         val isDark = com.yuka.musicplayer.ui.theme.LocalIsDarkTheme.current
         val onSurfaceColor = m3OnSurface()
         val isEqEnabled = config.enabled
-        val isAnyDspActive = config.enabled || compressorConfig.enabled
+        val isAnyDspActive = config.enabled || compressorConfig.enabled || harmonicsConfig.enabled
         val disabledGrey = m3OnSurfaceVariant().copy(alpha = 0.42f)
         val effectiveAccent = if (isEqEnabled) accent else disabledGrey
         val sectionAlpha = if (isEqEnabled) 1.0f else 0.50f
@@ -115,11 +119,17 @@ fun ParametricEqModalSheet(
                     }
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
-                        text = when {
-                            config.enabled && compressorConfig.enabled -> "ACTIVE • PEQ + DYNAMICS • 64-BIT DSP"
-                            config.enabled -> "ACTIVE • 64-BIT PEQ • ZERO OS RESAMPLING"
-                            compressorConfig.enabled -> "ACTIVE • 64-BIT DYNAMICS • ZERO-CLIP"
-                            else -> "BYPASSED • 100% BIT-PERFECT DIRECT USB"
+                        text = run {
+                            val active = buildList {
+                                if (config.enabled) add("PEQ")
+                                if (compressorConfig.enabled) add("DYNAMICS")
+                                if (harmonicsConfig.enabled) add("HARMONICS+DTC")
+                            }
+                            if (active.isEmpty()) {
+                                "BYPASSED • 100% BIT-PERFECT DIRECT USB"
+                            } else {
+                                "ACTIVE • ${active.joinToString(" + ")} • 64-BIT DSP"
+                            }
                         },
                         color = if (isAnyDspActive) accent else disabledGrey,
                         fontSize = 10.5.sp,
@@ -146,9 +156,10 @@ fun ParametricEqModalSheet(
 
             OtoSegmentedPillRow(
                 options = listOf(
-                    if (config.enabled) "Parametric EQ • ON" else "Parametric EQ",
+                    if (config.enabled) "PEQ • ON" else "PEQ",
                     if (compressorConfig.enabled) "Dynamics • ON" else "Dynamics",
-                    "Multiband HYPE"
+                    if (harmonicsConfig.enabled) "Harmonics • ON" else "Harmonics",
+                    "HYPE"
                 ),
                 selectedIndex = selectedStudioTab,
                 onSelect = { selectedStudioTab = it }
@@ -161,8 +172,16 @@ fun ParametricEqModalSheet(
                 },
                 label = "audioDspStudioTabTransition"
             ) { activeStudioTab ->
-                if (activeStudioTab == 2) {
+                if (activeStudioTab == 3) {
                     HypeTabContent(
+                        audioEngine = audioEngine,
+                        onExportJsonFileRequest = onExportJsonFileRequest,
+                        onImportJsonFileRequest = onImportJsonFileRequest
+                    )
+                } else if (activeStudioTab == 2) {
+                    HarmonicsTabContent(
+                        state = harmonicsConfig,
+                        onStateChange = onHarmonicsConfigChange,
                         audioEngine = audioEngine,
                         onExportJsonFileRequest = onExportJsonFileRequest,
                         onImportJsonFileRequest = onImportJsonFileRequest

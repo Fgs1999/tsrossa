@@ -75,7 +75,9 @@ internal fun buildAppSheetBundles(
         onTriggerDacWarmup = triggerDacWarmupConfirm,
         showVolumeModal = modalState.showVolumeModal,
         onDismissVolumeModal = { modalState.showVolumeModal = false },
-        onOpenVolumeModal = { modalState.showVolumeModal = true }
+        onOpenVolumeModal = { modalState.showVolumeModal = true },
+        isHarmonicsEnabled = settingsState.harmonicsConfig.enabled,
+        harmonicsConfig = settingsState.harmonicsConfig
     )
 
     val onboarding = AppInfoAndOnboardingSheetsState(

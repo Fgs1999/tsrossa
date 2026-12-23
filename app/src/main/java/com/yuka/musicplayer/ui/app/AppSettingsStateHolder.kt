@@ -19,6 +19,8 @@ import com.yuka.musicplayer.audio.peq.UserPeqPreset
 import com.yuka.musicplayer.audio.compressor.CompressorConfig
 import com.yuka.musicplayer.audio.compressor.CompressorPreferencesHelper
 import com.yuka.musicplayer.audio.compressor.SavedCustomCompressorProfile
+import com.yuka.musicplayer.audio.harmonics.HarmonicsDspState
+import com.yuka.musicplayer.audio.harmonics.HarmonicsPreferencesHelper
 import com.yuka.musicplayer.model.ViewState
 import com.yuka.musicplayer.ui.navigation.DEFAULT_NAV_BAR_TABS
 import com.yuka.musicplayer.ui.navigation.normalizeNavBarTabs
@@ -42,6 +44,7 @@ class AppSettingsStateHolder(
     initialUserPeqPresets: List<UserPeqPreset>,
     initialCompressorConfig: CompressorConfig,
     initialSavedCustomCompressorProfile: SavedCustomCompressorProfile?,
+    initialHarmonicsConfig: HarmonicsDspState,
     initialModalBlurEnabled: Boolean,
     initialLastDynamicAccentColor: Color?,
     initialLastDynamicSecondaryColor: Color? = initialLastDynamicAccentColor,
@@ -65,6 +68,7 @@ class AppSettingsStateHolder(
     var userPeqPresets by mutableStateOf(initialUserPeqPresets)
     var compressorConfig by mutableStateOf(initialCompressorConfig)
     var savedCustomCompressorProfile by mutableStateOf(initialSavedCustomCompressorProfile)
+    var harmonicsConfig by mutableStateOf(initialHarmonicsConfig)
     var modalBlurEnabled by mutableStateOf(initialModalBlurEnabled)
     var lastDynamicAccentColor by mutableStateOf(initialLastDynamicAccentColor)
     var lastDynamicSecondaryColor by mutableStateOf(initialLastDynamicSecondaryColor)
@@ -232,6 +236,8 @@ fun rememberAppSettingsState(
             initialCompressorConfig = AudioPlayerManager.cachedCompressorConfig ?: CompressorPreferencesHelper.load(sharedPref),
             initialSavedCustomCompressorProfile = AudioPlayerManager.cachedCustomCompressorProfile
                 ?: CompressorPreferencesHelper.loadSavedCustomProfile(sharedPref),
+            initialHarmonicsConfig = AudioPlayerManager.cachedHarmonicsConfig
+                ?: HarmonicsPreferencesHelper.load(sharedPref),
             initialModalBlurEnabled = sharedPref.getBoolean("modal_blur_enabled", false),
             initialLastDynamicAccentColor = if (savedAccentArgb != 0) Color(savedAccentArgb) else null,
             initialLastDynamicSecondaryColor = if (savedSecondaryArgb != 0) Color(savedSecondaryArgb) else null,
@@ -250,6 +256,7 @@ fun rememberAppSettingsState(
                     AudioEngine.applyBufferProfile(state.usbBufferProfile)
                     PeqPreferencesHelper.applyToEngine(audioEngine, state.peqConfig)
                     CompressorPreferencesHelper.applyToEngine(audioEngine, state.compressorConfig)
+                    HarmonicsPreferencesHelper.applyToEngine(audioEngine, state.harmonicsConfig)
                 }
             }
         }

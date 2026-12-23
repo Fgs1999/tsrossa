@@ -22,6 +22,7 @@ add_library(
         third_party/DrLibsImpl.cpp
         state/AudioEngineState.cpp
         dsp/HypeProcessor64.cpp
+        dsp/HarmonicsProcessor64.cpp
         jni/JniPlaybackBridge.cpp
         jni/JniDspBridge.cpp
         jni/JniTelemetryBridge.cpp
