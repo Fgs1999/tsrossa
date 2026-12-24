@@ -11,6 +11,7 @@ import androidx.compose.ui.unit.sp
 import com.yuka.musicplayer.audio.peq.PeqConfiguration
 import com.yuka.musicplayer.audio.peq.UserPeqPreset
 import com.yuka.musicplayer.audio.compressor.CompressorConfig
+import com.yuka.musicplayer.audio.harmonics.HarmonicsDspState
 import com.yuka.musicplayer.ui.components.glyphs.GlyphDitherSparkle
 import com.yuka.musicplayer.ui.components.glyphs.GlyphDynamicsWave
 import com.yuka.musicplayer.ui.components.glyphs.GlyphEqualizer
@@ -36,6 +37,8 @@ internal fun SignalPathProcessingSection(
     peqConfig: PeqConfiguration,
     userPeqPresets: List<UserPeqPreset>,
     compressorConfig: CompressorConfig,
+    harmonicsConfig: HarmonicsDspState = HarmonicsDspState(),
+    hypeEnabled: Boolean = false,
     snapshotProvider: () -> LiveSignalPathSnapshot,
     hasLiveSnapshotProvider: () -> Boolean
 ) {
@@ -83,6 +86,14 @@ internal fun SignalPathProcessingSection(
                 if (compressorConfig.enabled && !snap.compEffective) {
                     Text(
                         text = "Dynamics: Neutral True-Bypass (1.0:1 / 0.0 dB)",
+                        color = m3OnSurfaceVariant(),
+                        fontFamily = OtoMonoFont,
+                        fontSize = 10.5.sp
+                    )
+                }
+                if (harmonicsConfig.enabled && !snap.harmonicsEffective) {
+                    Text(
+                        text = "Harmonics + DTC: True Bypass (Threshold Below Noise Floor)",
                         color = m3OnSurfaceVariant(),
                         fontFamily = OtoMonoFont,
                         fontSize = 10.5.sp
@@ -246,7 +257,77 @@ internal fun SignalPathProcessingSection(
                 }
             }
 
-            val limiterActive = snap.peqEffective || snap.compEffective
+            if (hypeEnabled) {
+                SignalPathNodeCard(
+                    title = "Multiband Enhancer (HYPE)",
+                    titleColor = if (snap.hypeEffective) cyan else m3OnSurface(),
+                    icon = { GlyphEqualizer(color = if (snap.hypeEffective) cyan else m3OnSurfaceVariant(), modifier = Modifier.size(20.dp)) },
+                    connectorActive = true,
+                    connectorColor = cyan,
+                    isLast = false
+                ) {
+                    if (snap.hypeEffective) {
+                        Text(
+                            text = "HYPE Active • 3-Band Trajectory ADAA2",
+                            color = m3OnSurface(),
+                            fontFamily = OtoMonoFont,
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.Medium
+                        )
+                    } else {
+                        Text(
+                            text = "Enabled — True Bypass",
+                            color = m3OnSurfaceVariant(),
+                            fontFamily = OtoMonoFont,
+                            fontSize = 11.5.sp
+                        )
+                    }
+                }
+            }
+
+            if (harmonicsConfig.enabled) {
+                val clampedH = harmonicsConfig.clamped()
+                val filterMode = if (clampedH.filterPosition == HarmonicsDspState.FILTER_POST) "POST" else "PRE"
+                SignalPathNodeCard(
+                    title = "Analog Harmonics + DTC (64-bit ADAA2)",
+                    titleColor = if (snap.harmonicsEffective) cyan else m3OnSurface(),
+                    icon = { GlyphDynamicsWave(color = if (snap.harmonicsEffective) cyan else m3OnSurfaceVariant(), modifier = Modifier.size(20.dp)) },
+                    connectorActive = true,
+                    connectorColor = cyan,
+                    isLast = false
+                ) {
+                    if (snap.harmonicsEffective) {
+                        val dtcLine = if (clampedH.dynamicsEnabled) {
+                            String.format(Locale.US, "DTC ON (%+.0f%%)", clampedH.dynamics * 100.0)
+                        } else {
+                            "DTC OFF"
+                        }
+                        Text(
+                            text = "${HarmonicsDspState.driveLabel(clampedH.driveType)} • Drive ${String.format(Locale.US, "%.0f%%", clampedH.drive * 100.0)} • Character ${String.format(Locale.US, "%+.0f%%", clampedH.character * 100.0)} • $dtcLine",
+                            color = m3OnSurface(),
+                            fontFamily = OtoMonoFont,
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.Medium
+                        )
+                        Text(
+                            text = String.format(Locale.US, "Dry/Wet %.0f%% • Filters %s • LC %.0f Hz/%dP • HC %.1f kHz/%dP",
+                                clampedH.dryWet * 100.0, filterMode, clampedH.lowCutHz, clampedH.lowCutPoles, clampedH.highCutHz / 1000.0, clampedH.highCutPoles),
+                            color = m3OnSurfaceVariant(),
+                            fontFamily = OtoMonoFont,
+                            fontSize = 11.sp
+                        )
+                    } else {
+                        Text(
+                            text = "Enabled — True Bypass",
+                            color = m3OnSurfaceVariant(),
+                            fontFamily = OtoMonoFont,
+                            fontSize = 11.5.sp
+                        )
+                    }
+                }
+            }
+
+            val limiterActive = snap.peqEffective || snap.compEffective || snap.hypeEffective || snap.harmonicsEffective
             SignalPathNodeCard(
                 title = if (limiterActive) "Lookahead Limiter & TPDF Quantizer" else "64-Bit Float Gain & TPDF Quantizer",
                 titleColor = cyan,

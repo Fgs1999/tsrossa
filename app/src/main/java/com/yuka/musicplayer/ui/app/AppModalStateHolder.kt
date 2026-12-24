@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.yuka.musicplayer.audio.peq.PeqConfiguration
+import com.yuka.musicplayer.audio.harmonics.HarmonicsDspState
 import com.yuka.musicplayer.model.Playlist
 import com.yuka.musicplayer.player.QuickMixResult
 import com.yuka.musicplayer.ui.views.settings.SettingsSubPage
@@ -118,6 +119,7 @@ class AppModalStateHolder(initialShowPermissionDialog: Boolean) {
     var showSignalPathModal by mutableStateOf(false)
     var showVolumeModal by mutableStateOf(false)
     var pendingImportPeqEnableConfig by mutableStateOf<PeqConfiguration?>(null)
+    var pendingImportHarmonicsEnableConfig by mutableStateOf<HarmonicsDspState?>(null)
     var showQuickMixSheet by mutableStateOf(false)
     var activeQuickMix by mutableStateOf<QuickMixResult?>(null)
     var quickMixSeedCounter by mutableIntStateOf(0)

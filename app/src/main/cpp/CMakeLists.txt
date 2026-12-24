@@ -21,6 +21,10 @@ add_library(
         SHARED
         third_party/DrLibsImpl.cpp
         state/AudioEngineState.cpp
+        dsp/HypeProcessor64.cpp
+        dsp/HarmonicsProcessor64.cpp
+        dsp/TasrProcessor64.cpp
+        dsp/BasslanePro64.cpp
         jni/JniPlaybackBridge.cpp
         jni/JniDspBridge.cpp
         jni/JniTelemetryBridge.cpp
@@ -60,7 +64,7 @@ target_include_directories(kewmobile PRIVATE
 
 target_compile_definitions(kewmobile PRIVATE -D_GNU_SOURCE=1)
 
-target_compile_options(kewmobile PRIVATE -O2 -fvisibility=hidden -pthread)
+target_compile_options(kewmobile PRIVATE -O3 -fvisibility=hidden -pthread)
 
 target_link_libraries(
         kewmobile

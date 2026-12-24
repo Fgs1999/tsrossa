@@ -60,6 +60,9 @@ data class LiveSignalPathSnapshot(
     val hwVolumeActive: Boolean = false,
     val peqEffective: Boolean = false,
     val compEffective: Boolean = false,
+    val hypeEffective: Boolean = false,
+    val harmonicsEffective: Boolean = false,
+    val tasrEffective: Boolean = false,
     val hasNextTrack: Boolean = false,
     val isAsyncIso: Boolean = false,
     val isMlockActive: Boolean = false,
@@ -79,6 +82,9 @@ data class LiveSignalPathSnapshot(
         const val FLAG_HW_ACTIVE = 1 shl 1
         const val FLAG_PEQ_EFFECTIVE = 1 shl 2
         const val FLAG_COMP_EFFECTIVE = 1 shl 3
+        const val FLAG_HYPE_EFFECTIVE = 1 shl 9
+        const val FLAG_HARMONICS_EFFECTIVE = 1 shl 10
+        const val FLAG_TASR_EFFECTIVE = 1 shl 11
         const val FLAG_HAS_NEXT_TRACK = 1 shl 4
         const val FLAG_IS_ASYNC = 1 shl 5
         const val FLAG_MLOCK_ACTIVE = 1 shl 6
@@ -114,6 +120,9 @@ data class LiveSignalPathSnapshot(
                 hwVolumeActive = (flags and FLAG_HW_ACTIVE) != 0,
                 peqEffective = (flags and FLAG_PEQ_EFFECTIVE) != 0,
                 compEffective = (flags and FLAG_COMP_EFFECTIVE) != 0,
+                hypeEffective = (flags and FLAG_HYPE_EFFECTIVE) != 0,
+                harmonicsEffective = (flags and FLAG_HARMONICS_EFFECTIVE) != 0,
+                tasrEffective = (flags and FLAG_TASR_EFFECTIVE) != 0,
                 hasNextTrack = (flags and FLAG_HAS_NEXT_TRACK) != 0,
                 isAsyncIso = (flags and FLAG_IS_ASYNC) != 0,
                 isMlockActive = (flags and FLAG_MLOCK_ACTIVE) != 0,

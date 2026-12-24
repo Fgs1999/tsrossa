@@ -5,6 +5,7 @@ import android.os.Build
 import com.yuka.musicplayer.core.logging.AppLogEntry
 import com.yuka.musicplayer.core.logging.AppLogger
 import com.yuka.musicplayer.model.RefusedTrackEntry
+import com.yuka.musicplayer.audio.harmonics.HarmonicsDspState
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -33,6 +34,9 @@ data class DiagnosticReportInput(
     val isHardwareVolumeActive: Boolean = false,
     val isBitPerfectDirectPass: Boolean = false,
     val isGaplessReady: Boolean = false,
+    val isHarmonicsEnabled: Boolean = false,
+    val harmonicsDriveType: Int = 0,
+    val harmonicsDynamicsEnabled: Boolean = true,
     val storageSnapshot: StorageDiagnosticsSnapshot? = null,
     val javaTrace: String = "",
     val nativeAudit: String = "",
@@ -125,9 +129,16 @@ fun formatDiagnosticReport(input: DiagnosticReportInput): String {
         isBitPerfectDirectPass = input.isBitPerfectDirectPass,
         isPeqEnabled = input.isPeqEnabled,
         isCompressorEnabled = input.isCompressorEnabled,
-        isHardwareVolumeActive = input.isHardwareVolumeActive
+        isHardwareVolumeActive = input.isHardwareVolumeActive,
+        isHarmonicsEnabled = input.isHarmonicsEnabled
     )
     sb.appendLine("DSP Pipeline: $dspStatusLabel")
+    val harmonicsLine = if (input.isHarmonicsEnabled) {
+        "ACTIVE • ${HarmonicsDspState.driveLabel(input.harmonicsDriveType)} • DTC ${if (input.harmonicsDynamicsEnabled) "ON" else "OFF"} • 64-bit ADAA2"
+    } else {
+        "BYPASSED (Bit-Perfect)"
+    }
+    sb.appendLine("Analog Harmonics + DTC: $harmonicsLine")
     sb.appendLine()
 
     // 5. USB Hardware & Audit
@@ -196,6 +207,9 @@ fun generateDiagnosticReport(
     isHardwareVolumeActive: Boolean = false,
     isBitPerfectDirectPass: Boolean = false,
     isGaplessReady: Boolean = false,
+    isHarmonicsEnabled: Boolean = false,
+    harmonicsDriveType: Int = 0,
+    harmonicsDynamicsEnabled: Boolean = true,
     appLogs: List<AppLogEntry> = AppLogger.entries.value,
     logcatLines: List<String> = emptyList(),
     @Suppress("UNUSED_PARAMETER") context: Context? = null
@@ -224,6 +238,9 @@ fun generateDiagnosticReport(
             isHardwareVolumeActive = isHardwareVolumeActive,
             isBitPerfectDirectPass = isBitPerfectDirectPass,
             isGaplessReady = isGaplessReady,
+            isHarmonicsEnabled = isHarmonicsEnabled,
+            harmonicsDriveType = harmonicsDriveType,
+            harmonicsDynamicsEnabled = harmonicsDynamicsEnabled,
             storageSnapshot = null,
             javaTrace = "",
             nativeAudit = "",

@@ -14,6 +14,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.yuka.musicplayer.audio.harmonics.HarmonicsDspState
 import com.yuka.musicplayer.model.RefusedTrackEntry
 import com.yuka.musicplayer.ui.theme.LocalAccentColor
 import com.yuka.musicplayer.ui.theme.TerminalFont
@@ -161,7 +162,11 @@ internal fun EngineConfigSection(
     isHardwareVolumeActive: Boolean,
     isBitPerfectDirectPass: Boolean,
     isPeqEnabled: Boolean,
-    isCompressorEnabled: Boolean
+    isCompressorEnabled: Boolean,
+    isHypeEnabled: Boolean = false,
+    isHarmonicsEnabled: Boolean = false,
+    harmonicsDriveType: Int = 0,
+    harmonicsDynamicsEnabled: Boolean = true
 ) {
     LogSectionHeader("ENGINE CONFIGURATION")
     val accent = LocalAccentColor.current
@@ -186,9 +191,20 @@ internal fun EngineConfigSection(
             isBitPerfectDirectPass = isBitPerfectDirectPass,
             isPeqEnabled = isPeqEnabled,
             isCompressorEnabled = isCompressorEnabled,
-            isHardwareVolumeActive = isHardwareVolumeActive
+            isHypeEnabled = isHypeEnabled,
+            isHardwareVolumeActive = isHardwareVolumeActive,
+            isHarmonicsEnabled = isHarmonicsEnabled
         ),
         accent
+    )
+    LogItem(
+        "Analog Harmonics + DTC",
+        if (isHarmonicsEnabled) {
+            "ACTIVE • ${HarmonicsDspState.driveLabel(harmonicsDriveType)} • DTC ${if (harmonicsDynamicsEnabled) "ON" else "OFF"} • 64-bit ADAA2"
+        } else {
+            "BYPASSED (Bit-Perfect)"
+        },
+        if (isHarmonicsEnabled) accent else TerminalGray
     )
 }
 

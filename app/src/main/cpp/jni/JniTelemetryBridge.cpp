@@ -203,6 +203,9 @@ Java_com_yuka_musicplayer_audio_AudioEngine_readLiveSignalPathSnapshot(
     const bool hwActive = g_audioState.isHardwareVolumeActive.load(std::memory_order_acquire);
     const bool peqEff = g_audioState.lastPeqEffective.load(std::memory_order_relaxed);
     const bool compEff = g_audioState.lastCompEffective.load(std::memory_order_relaxed);
+    const bool hypeEff = g_audioState.lastHypeEffective.load(std::memory_order_relaxed);
+    const bool harmonicsEff = g_audioState.lastHarmonicsEffective.load(std::memory_order_relaxed);
+    const bool tasrEff = g_audioState.lastTasrEffective.load(std::memory_order_relaxed);
     const bool hasNext = g_audioState.hasNextTrack.load(std::memory_order_relaxed);
     const bool isAsync = g_audioState.isAsync.load(std::memory_order_relaxed);
     const bool mlockOk = g_audioState.isMlockActive.load(std::memory_order_relaxed);
@@ -227,7 +230,7 @@ Java_com_yuka_musicplayer_audio_AudioEngine_readLiveSignalPathSnapshot(
     float latencyMs = 0.0f;
     if (activeTransfers > 0 && activePkts > 0 && fps > 0) {
         latencyMs = (static_cast<float>(activeTransfers * activePkts) * 1000.0f) / static_cast<float>(fps);
-        if ((peqEff || compEff) && sr > 0U) {
+        if ((peqEff || compEff || hypeEff || harmonicsEff || tasrEff) && sr > 0U) {
             const int la = StereoLinkedPeakLimiter::computeLimiterLookaheadFrames(sr);
             latencyMs += (static_cast<float>(la) * 1000.0f) / static_cast<float>(sr);
         }
@@ -241,6 +244,9 @@ Java_com_yuka_musicplayer_audio_AudioEngine_readLiveSignalPathSnapshot(
     if (hwActive)   flags |= (1 << 1);
     if (peqEff)     flags |= (1 << 2);
     if (compEff)    flags |= (1 << 3);
+    if (hypeEff)    flags |= (1 << 9);
+    if (harmonicsEff) flags |= (1 << 10);
+    if (tasrEff)    flags |= (1 << 11);
     if (hasNext)    flags |= (1 << 4);
     if (isAsync)    flags |= (1 << 5);
     if (mlockOk)    flags |= (1 << 6);

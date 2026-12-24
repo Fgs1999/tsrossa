@@ -214,6 +214,88 @@ class AudioEngine {
     external fun resetCompressorState()
     external fun getCompressorGainDb(): Float
 
+    // Multiband Enhancer (HYPE)
+    external fun setHypeEnabled(enabled: Boolean)
+    external fun isHypeEnabled(): Boolean
+    external fun setHypeGlobal(mix: Double, target: Double, tone: Double, autoGain: Boolean, clipper: Int, fc1: Double, fc2: Double)
+    external fun setHypeBand(band: Int, compMode: Int, body: Double, transient: Double, maxGain: Double, gateThreshold: Double, parallelGate: Boolean, harmMode: Int, drive: Double, intensity: Double, widthDry: Double, widthWet: Double)
+    external fun getHypeMeters(outMeters: DoubleArray)
+
+    // Analog Harmonics + Dynamic Transient Control (64-bit ADAA2)
+    external fun nativeSetHarmonicsEnabled(enabled: Boolean)
+    external fun isHarmonicsEnabled(): Boolean
+    external fun nativeSetHarmonicsParams(
+        driveType: Int,
+        inputGainDb: Double,
+        drive: Double,
+        character: Double,
+        dynamicsEnabled: Boolean,
+        dynamics: Double,
+        filterPosition: Int,
+        lowCutHz: Double,
+        lowCutPoles: Int,
+        highCutHz: Double,
+        highCutPoles: Int,
+        dryWet: Double,
+        outputGainDb: Double,
+        autoGain: Boolean
+    )
+    external fun nativeGetHarmonicsMeters(outMeters: DoubleArray)
+
+    // TASR Adaptive Tone (64-bit 8-band TPT-SVF)
+    external fun nativeSetTasrEnabled(enabled: Boolean)
+    external fun isTasrEnabled(): Boolean
+    external fun nativeSetTasrParams(
+        amount: Double,
+        gmaxDb: Double,
+        attackMs: Double,
+        releaseMs: Double,
+        toneLowsDb: Double,
+        toneLoMidsDb: Double,
+        toneHiMidsDb: Double,
+        toneHighsDb: Double
+    )
+
+    // Basslane Pro 64-bit (graves, phase coherence, dynamics, spatial harmonics)
+    external fun nativeSetBasslaneEnabled(enabled: Boolean)
+    external fun isBasslaneEnabled(): Boolean
+    external fun nativeSetBasslaneParams(
+        linearPhase: Boolean,
+        subFilterEnabled: Boolean,
+        subFreqHz: Double,
+        subMode: Int,
+        subSlope: Int,
+        subBoostAmount: Double,
+        subPost: Boolean,
+        filterType: Int,
+        freqHz: Double,
+        lpSlope: Int,
+        bpWidthMode: Int,
+        monoMode: Int,
+        recAmount: Double,
+        recSpeedMs: Double,
+        recDelayMs: Double,
+        harmSource: Int,
+        harmType: Int,
+        harmAmount: Double,
+        harmMidSide: Double,
+        harmDampen: Double,
+        harmCompress: Double,
+        harmLevel: Double,
+        width: Double,
+        dynMode: Int,
+        dynThreshDb: Double,
+        dynReleaseMs: Double,
+        dynAmount: Double,
+        bandGainDb: Double,
+        inputGainDb: Double,
+        outputGainDb: Double,
+        limiterEnabled: Boolean,
+        limitThresholdDb: Double,
+        monitorMode: Int
+    )
+    external fun nativeGetBasslaneTelemetry(outMeters: DoubleArray)
+
     // Batched Zero-Allocation Lock-Free Signal Path Snapshot (7 floats, 6 ints)
     external fun readLiveSignalPathSnapshot(outFloats: FloatArray, outInts: IntArray): Boolean
 

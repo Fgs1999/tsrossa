@@ -53,6 +53,10 @@ fun SystemLogsPanel(
     isHardwareVolumeActive: Boolean = false,
     isPeqEnabled: Boolean = false,
     isCompressorEnabled: Boolean = false,
+    isHypeEnabled: Boolean = false,
+    isHarmonicsEnabled: Boolean = false,
+    harmonicsDriveType: Int = 0,
+    harmonicsDynamicsEnabled: Boolean = true,
     isBitPerfectDirectPass: Boolean = false,
     isGaplessReady: Boolean = false,
     onCopyReport: () -> Unit,
@@ -173,7 +177,11 @@ fun SystemLogsPanel(
                 isHardwareVolumeActive = isHardwareVolumeActive,
                 isBitPerfectDirectPass = isBitPerfectDirectPass,
                 isPeqEnabled = isPeqEnabled,
-                isCompressorEnabled = isCompressorEnabled
+                isCompressorEnabled = isCompressorEnabled,
+                isHypeEnabled = isHypeEnabled,
+                isHarmonicsEnabled = isHarmonicsEnabled,
+                harmonicsDriveType = harmonicsDriveType,
+                harmonicsDynamicsEnabled = harmonicsDynamicsEnabled
             )
 
             UsbAuditSection(
