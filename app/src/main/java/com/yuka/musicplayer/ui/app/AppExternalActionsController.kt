@@ -20,6 +20,7 @@ import com.yuka.musicplayer.audio.peq.PeqPreferencesHelper
 import com.yuka.musicplayer.audio.harmonics.HarmonicsPreferencesHelper
 import com.yuka.musicplayer.audio.harmonics.HarmonicsDspState
 import com.yuka.musicplayer.audio.hype.HypePreferencesHelper
+import com.yuka.musicplayer.audio.basslane.BasslanePreferencesHelper
 import com.yuka.musicplayer.player.PlaybackStateHolder
 import com.yuka.musicplayer.ui.state.shouldPromptDspModeSwitchPolicy
 import com.yuka.musicplayer.update.AppUpdateManager
@@ -156,7 +157,15 @@ fun rememberAppExternalActionsController(
                             HypePreferencesHelper.applyToEngine(audioEngine, target)
                             Toast.makeText(context, "Imported HYPE preset", Toast.LENGTH_SHORT).show()
                         } else {
-                            Toast.makeText(context, "Unrecognized PEQ/Harmonics/HYPE preset file format", Toast.LENGTH_SHORT).show()
+                            val importedBasslane = BasslanePreferencesHelper.parseImportText(rawText)
+                            if (importedBasslane != null) {
+                                val target = importedBasslane.copy(enabled = true).clamped()
+                                BasslanePreferencesHelper.importedState.value = target
+                                BasslanePreferencesHelper.applyToEngine(audioEngine, target)
+                                Toast.makeText(context, "Imported Basslane preset", Toast.LENGTH_SHORT).show()
+                            } else {
+                                Toast.makeText(context, "Unrecognized PEQ/Harmonics/HYPE/Basslane preset file format", Toast.LENGTH_SHORT).show()
+                            }
                         }
                     }
                 }

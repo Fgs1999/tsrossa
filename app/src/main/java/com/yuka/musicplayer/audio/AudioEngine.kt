@@ -256,6 +256,46 @@ class AudioEngine {
         toneHighsDb: Double
     )
 
+    // Basslane Pro 64-bit (graves, phase coherence, dynamics, spatial harmonics)
+    external fun nativeSetBasslaneEnabled(enabled: Boolean)
+    external fun isBasslaneEnabled(): Boolean
+    external fun nativeSetBasslaneParams(
+        linearPhase: Boolean,
+        subFilterEnabled: Boolean,
+        subFreqHz: Double,
+        subMode: Int,
+        subSlope: Int,
+        subBoostAmount: Double,
+        subPost: Boolean,
+        filterType: Int,
+        freqHz: Double,
+        lpSlope: Int,
+        bpWidthMode: Int,
+        monoMode: Int,
+        recAmount: Double,
+        recSpeedMs: Double,
+        recDelayMs: Double,
+        harmSource: Int,
+        harmType: Int,
+        harmAmount: Double,
+        harmMidSide: Double,
+        harmDampen: Double,
+        harmCompress: Double,
+        harmLevel: Double,
+        width: Double,
+        dynMode: Int,
+        dynThreshDb: Double,
+        dynReleaseMs: Double,
+        dynAmount: Double,
+        bandGainDb: Double,
+        inputGainDb: Double,
+        outputGainDb: Double,
+        limiterEnabled: Boolean,
+        limitThresholdDb: Double,
+        monitorMode: Int
+    )
+    external fun nativeGetBasslaneTelemetry(outMeters: DoubleArray)
+
     // Batched Zero-Allocation Lock-Free Signal Path Snapshot (7 floats, 6 ints)
     external fun readLiveSignalPathSnapshot(outFloats: FloatArray, outInts: IntArray): Boolean
 

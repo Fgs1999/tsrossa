@@ -1,0 +1,116 @@
+package com.yuka.musicplayer.audio.basslane
+
+import org.json.JSONObject
+
+data class BasslaneDspState(
+    val enabled: Boolean = false,
+    val linearPhase: Boolean = false,
+    val subFilterEnabled: Boolean = false,
+    val subFreqHz: Double = 60.0,
+    val subMode: Int = 0,
+    val subSlope: Int = 6,
+    val subBoostAmount: Double = 0.0,
+    val subPost: Boolean = false,
+    val filterType: Int = 0,
+    val freqHz: Double = 100.0,
+    val lpSlope: Int = 24,
+    val bpWidthMode: Int = 1,
+    val monoMode: Int = 0,
+    val recAmount: Double = 0.5,
+    val recSpeedMs: Double = 50.0,
+    val recDelayMs: Double = 5.0,
+    val harmSource: Int = 0,
+    val harmType: Int = 2,
+    val harmAmount: Double = 0.3,
+    val harmMidSide: Double = 0.0,
+    val harmDampen: Double = 0.3,
+    val harmCompress: Double = 0.0,
+    val harmLevel: Double = 0.3,
+    val width: Double = 1.0,
+    val dynMode: Int = 0,
+    val dynThreshDb: Double = -12.0,
+    val dynReleaseMs: Double = 100.0,
+    val dynAmount: Double = 0.0,
+    val bandGainDb: Double = 0.0,
+    val inputGainDb: Double = 0.0,
+    val outputGainDb: Double = 0.0,
+    val limiterEnabled: Boolean = true,
+    val limitThresholdDb: Double = -1.0,
+    val monitorMode: Int = 0
+) {
+    fun clamped(): BasslaneDspState = copy(
+        subFreqHz = subFreqHz.coerceIn(20.0, 200.0),
+        subMode = subMode.coerceIn(0, 2),
+        subSlope = if (subSlope == 18) 18 else 6,
+        subBoostAmount = subBoostAmount.coerceIn(0.0, 12.0),
+        filterType = filterType.coerceIn(0, 1),
+        freqHz = freqHz.coerceIn(20.0, 20000.0),
+        lpSlope = lpSlope.coerceIn(6, 48),
+        bpWidthMode = bpWidthMode.coerceIn(0, 2),
+        monoMode = monoMode.coerceIn(0, 3),
+        recAmount = recAmount.coerceIn(0.0, 1.0),
+        recSpeedMs = recSpeedMs.coerceIn(5.0, 500.0),
+        recDelayMs = recDelayMs.coerceIn(0.0, 50.0),
+        harmSource = harmSource.coerceIn(0, 2),
+        harmType = harmType.coerceIn(1, 3),
+        harmAmount = harmAmount.coerceIn(0.0, 1.0),
+        harmMidSide = harmMidSide.coerceIn(-1.0, 1.0),
+        harmDampen = harmDampen.coerceIn(0.0, 1.0),
+        harmCompress = harmCompress.coerceIn(0.0, 1.0),
+        harmLevel = harmLevel.coerceIn(0.0, 1.0),
+        width = width.coerceIn(0.0, 2.0),
+        dynMode = dynMode.coerceIn(0, 1),
+        dynThreshDb = dynThreshDb.coerceIn(-60.0, 0.0),
+        dynReleaseMs = dynReleaseMs.coerceIn(10.0, 2000.0),
+        dynAmount = dynAmount.coerceIn(0.0, 1.0),
+        bandGainDb = bandGainDb.coerceIn(-12.0, 12.0),
+        inputGainDb = inputGainDb.coerceIn(-12.0, 12.0),
+        outputGainDb = outputGainDb.coerceIn(-12.0, 12.0),
+        limitThresholdDb = limitThresholdDb.coerceIn(-12.0, 0.0),
+        monitorMode = monitorMode.coerceIn(0, 5)
+    )
+
+    companion object {
+        fun fromJson(root: JSONObject): BasslaneDspState? {
+            val obj = root.optJSONObject("basslane") ?: root
+            if (!obj.has("freqHz") && !obj.has("width") && !obj.has("monitorMode")) return null
+            val d = BasslaneDspState()
+            return BasslaneDspState(
+                enabled = obj.optBoolean("enabled", d.enabled),
+                linearPhase = obj.optBoolean("linearPhase", d.linearPhase),
+                subFilterEnabled = obj.optBoolean("subFilterEnabled", d.subFilterEnabled),
+                subFreqHz = obj.optDouble("subFreqHz", d.subFreqHz),
+                subMode = obj.optInt("subMode", d.subMode),
+                subSlope = obj.optInt("subSlope", d.subSlope),
+                subBoostAmount = obj.optDouble("subBoostAmount", d.subBoostAmount),
+                subPost = obj.optBoolean("subPost", d.subPost),
+                filterType = obj.optInt("filterType", d.filterType),
+                freqHz = obj.optDouble("freqHz", d.freqHz),
+                lpSlope = obj.optInt("lpSlope", d.lpSlope),
+                bpWidthMode = obj.optInt("bpWidthMode", d.bpWidthMode),
+                monoMode = obj.optInt("monoMode", d.monoMode),
+                recAmount = obj.optDouble("recAmount", d.recAmount),
+                recSpeedMs = obj.optDouble("recSpeedMs", d.recSpeedMs),
+                recDelayMs = obj.optDouble("recDelayMs", d.recDelayMs),
+                harmSource = obj.optInt("harmSource", d.harmSource),
+                harmType = obj.optInt("harmType", d.harmType),
+                harmAmount = obj.optDouble("harmAmount", d.harmAmount),
+                harmMidSide = obj.optDouble("harmMidSide", d.harmMidSide),
+                harmDampen = obj.optDouble("harmDampen", d.harmDampen),
+                harmCompress = obj.optDouble("harmCompress", d.harmCompress),
+                harmLevel = obj.optDouble("harmLevel", d.harmLevel),
+                width = obj.optDouble("width", d.width),
+                dynMode = obj.optInt("dynMode", d.dynMode),
+                dynThreshDb = obj.optDouble("dynThreshDb", d.dynThreshDb),
+                dynReleaseMs = obj.optDouble("dynReleaseMs", d.dynReleaseMs),
+                dynAmount = obj.optDouble("dynAmount", d.dynAmount),
+                bandGainDb = obj.optDouble("bandGainDb", d.bandGainDb),
+                inputGainDb = obj.optDouble("inputGainDb", d.inputGainDb),
+                outputGainDb = obj.optDouble("outputGainDb", d.outputGainDb),
+                limiterEnabled = obj.optBoolean("limiterEnabled", d.limiterEnabled),
+                limitThresholdDb = obj.optDouble("limitThresholdDb", d.limitThresholdDb),
+                monitorMode = obj.optInt("monitorMode", d.monitorMode)
+            ).clamped()
+        }
+    }
+}

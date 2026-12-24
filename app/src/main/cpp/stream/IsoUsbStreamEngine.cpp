@@ -548,9 +548,10 @@ void LIBUSB_CALL iso_callback(struct libusb_transfer *transfer) {
         const bool urb_comp_enabled = !urb_hw_vol_active && g_audioState.compressorState.enabled.load(std::memory_order_acquire);
         const CompressorCoeffBank urb_comp_bank = g_audioState.compressorState.snapshotActiveBank();
         const bool urb_harmonics_enabled = !urb_hw_vol_active && g_audioState.harmonicsEnabled.load(std::memory_order_acquire);
+        const bool urb_basslane_enabled = !urb_hw_vol_active && g_audioState.basslaneEnabled.load(std::memory_order_acquire);
 
         double urb_cur_vol = static_cast<double>(g_audioState.currentVolume.load());
-        bool urb_bit_perfect = false, urb_peq_effective = false, urb_comp_effective = false, urb_hype_effective = false, urb_harmonics_effective = false, urb_tasr_effective = false, urb_processed_audio = false;
+        bool urb_bit_perfect = false, urb_peq_effective = false, urb_comp_effective = false, urb_hype_effective = false, urb_harmonics_effective = false, urb_tasr_effective = false, urb_basslane_effective = false, urb_processed_audio = false;
         float urb_comp_gain_db = 0.0f, urb_limiter_gr_db = 0.0f;
 
         for (int i = 0; i < num_packets; i++) {
@@ -617,6 +618,7 @@ void LIBUSB_CALL iso_callback(struct libusb_transfer *transfer) {
                     dspParams.compEnabled = urb_comp_enabled;
                     dspParams.hypeEnabled = !urb_hw_vol_active && g_audioState.hypeEnabled.load(std::memory_order_acquire);
                     dspParams.harmonicsEnabled = urb_harmonics_enabled;
+                    dspParams.basslaneEnabled = urb_basslane_enabled;
                     dspParams.tasrEnabled = !urb_hw_vol_active;
                     dspParams.forceStateReset = urb_hard_reset;
                     dspParams.peqForceStateReset = urb_peq_reset;
@@ -637,6 +639,7 @@ void LIBUSB_CALL iso_callback(struct libusb_transfer *transfer) {
                     urb_comp_effective = dspResult.compEffective;
                     urb_hype_effective = dspResult.hypeEffective;
                     urb_harmonics_effective = dspResult.harmonicsEffective;
+                    urb_basslane_effective = dspResult.basslaneEffective;
                     urb_tasr_effective = dspResult.tasrEffective;
                     urb_processed_audio = true;
 

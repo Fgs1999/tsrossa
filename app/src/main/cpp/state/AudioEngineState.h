@@ -252,6 +252,8 @@ struct AudioEngineState {
   std::atomic<bool> harmonicsEnabled{false};
   std::atomic<bool> lastTasrEffective{false};
   std::atomic<bool> tasrEnabled{false};
+  std::atomic<bool> basslaneEnabled{false};
+  std::atomic<bool> lastBasslaneEffective{false};
   // Hard track-boundary reset (new track, seek, gapless handover) — distinct from live per-module PEQ toggle!
   std::atomic<bool> trackHardResetPending{true};
   // Pure C++17 Static Value-Composed Audio DSP Pipeline (owned exclusively by real-time iso_callback thread)

@@ -28,6 +28,7 @@ import com.yuka.musicplayer.audio.AudioEngine
 import com.yuka.musicplayer.audio.peq.PeqConfiguration
 import com.yuka.musicplayer.ui.dialogs.hype.HypeTabContent
 import com.yuka.musicplayer.ui.dialogs.harmonics.HarmonicsTabContent
+import com.yuka.musicplayer.ui.dialogs.basslane.BasslaneTabContent
 import com.yuka.musicplayer.ui.dialogs.tasr.TasrTabContent
 import com.yuka.musicplayer.audio.tasr.TasrDspState
 import com.yuka.musicplayer.audio.peq.UserPeqPreset
@@ -165,7 +166,8 @@ fun ParametricEqModalSheet(
                     if (compressorConfig.enabled) "Dynamics • ON" else "Dynamics",
                     if (harmonicsConfig.enabled) "Harmonics • ON" else "Harmonics",
                     if (tasrConfig.enabled) "TASR • ON" else "TASR",
-                    "HYPE"
+                    "HYPE",
+                    "BASSLANE"
                 ),
                 selectedIndex = selectedStudioTab,
                 onSelect = { selectedStudioTab = it }
@@ -178,7 +180,13 @@ fun ParametricEqModalSheet(
                 },
                 label = "audioDspStudioTabTransition"
             ) { activeStudioTab ->
-                if (activeStudioTab == 4) {
+                if (activeStudioTab == 5) {
+                    BasslaneTabContent(
+                        audioEngine = audioEngine,
+                        onExportJsonFileRequest = onExportJsonFileRequest,
+                        onImportJsonFileRequest = onImportJsonFileRequest
+                    )
+                } else if (activeStudioTab == 4) {
                     HypeTabContent(
                         audioEngine = audioEngine,
                         onExportJsonFileRequest = onExportJsonFileRequest,

@@ -346,3 +346,87 @@ Java_com_yuka_musicplayer_audio_AudioEngine_nativeSetTasrParams(
     p.toneHighsDb = static_cast<double>(toneHighsDb);
     g_audioState.dspPipeline.tasrProcessor.applyParams(p);
 }
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_yuka_musicplayer_audio_AudioEngine_nativeSetBasslaneEnabled(JNIEnv *env, jobject thiz, jboolean enabled) {
+    const bool en = (enabled == JNI_TRUE);
+    auto &bp = g_audioState.dspPipeline.basslaneProcessor;
+    if (en) {
+        uint32_t sr = g_audioState.sampleRate.load(std::memory_order_relaxed);
+        if (sr > 0) {
+            bp.prepare(static_cast<double>(sr), 4096);
+        }
+    }
+    g_audioState.basslaneEnabled.store(en, std::memory_order_release);
+    bp.enabled.store(en, std::memory_order_release);
+}
+
+extern "C" JNIEXPORT jboolean JNICALL
+Java_com_yuka_musicplayer_audio_AudioEngine_isBasslaneEnabled(JNIEnv *env, jobject thiz) {
+    return g_audioState.basslaneEnabled.load(std::memory_order_relaxed) ? JNI_TRUE : JNI_FALSE;
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_yuka_musicplayer_audio_AudioEngine_nativeSetBasslaneParams(
+    JNIEnv *env, jobject thiz,
+    jboolean linearPhase,
+    jboolean subFilterEnabled, jdouble subFreqHz, jint subMode, jint subSlope, jdouble subBoostAmount, jboolean subPost,
+    jint filterType, jdouble freqHz, jint lpSlope, jint bpWidthMode,
+    jint monoMode, jdouble recAmount, jdouble recSpeedMs, jdouble recDelayMs,
+    jint harmSource, jint harmType, jdouble harmAmount, jdouble harmMidSide, jdouble harmDampen, jdouble harmCompress, jdouble harmLevel,
+    jdouble width,
+    jint dynMode, jdouble dynThreshDb, jdouble dynReleaseMs, jdouble dynAmount,
+    jdouble bandGainDb, jdouble inputGainDb, jdouble outputGainDb,
+    jboolean limiterEnabled, jdouble limitThresholdDb,
+    jint monitorMode) {
+    auto &bp = g_audioState.dspPipeline.basslaneProcessor;
+    bp.linearPhase.store(linearPhase == JNI_TRUE, std::memory_order_release);
+    bp.subFilterEnabled.store(subFilterEnabled == JNI_TRUE, std::memory_order_release);
+    bp.subFreqHz.store(subFreqHz, std::memory_order_release);
+    bp.subMode.store(subMode, std::memory_order_release);
+    bp.subSlope.store(subSlope, std::memory_order_release);
+    bp.subBoostAmount.store(subBoostAmount, std::memory_order_release);
+    bp.subPost.store(subPost == JNI_TRUE, std::memory_order_release);
+    bp.filterType.store(filterType, std::memory_order_release);
+    bp.freqHz.store(freqHz, std::memory_order_release);
+    bp.lpSlope.store(lpSlope, std::memory_order_release);
+    bp.bpWidthMode.store(bpWidthMode, std::memory_order_release);
+    bp.monoMode.store(monoMode, std::memory_order_release);
+    bp.recAmount.store(recAmount, std::memory_order_release);
+    bp.recSpeedMs.store(recSpeedMs, std::memory_order_release);
+    bp.recDelayMs.store(recDelayMs, std::memory_order_release);
+    bp.harmSource.store(harmSource, std::memory_order_release);
+    bp.harmType.store(harmType, std::memory_order_release);
+    bp.harmAmount.store(harmAmount, std::memory_order_release);
+    bp.harmMidSide.store(harmMidSide, std::memory_order_release);
+    bp.harmDampen.store(harmDampen, std::memory_order_release);
+    bp.harmCompress.store(harmCompress, std::memory_order_release);
+    bp.harmLevel.store(harmLevel, std::memory_order_release);
+    bp.width.store(width, std::memory_order_release);
+    bp.dynMode.store(dynMode, std::memory_order_release);
+    bp.dynThreshDb.store(dynThreshDb, std::memory_order_release);
+    bp.dynReleaseMs.store(dynReleaseMs, std::memory_order_release);
+    bp.dynAmount.store(dynAmount, std::memory_order_release);
+    bp.bandGainDb.store(bandGainDb, std::memory_order_release);
+    bp.inputGainDb.store(inputGainDb, std::memory_order_release);
+    bp.outputGainDb.store(outputGainDb, std::memory_order_release);
+    bp.limiterEnabled.store(limiterEnabled == JNI_TRUE, std::memory_order_release);
+    bp.limitThresholdDb.store(limitThresholdDb, std::memory_order_release);
+    bp.monitorMode.store(monitorMode, std::memory_order_release);
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_yuka_musicplayer_audio_AudioEngine_nativeGetBasslaneTelemetry(JNIEnv *env, jobject thiz, jdoubleArray outMeters) {
+    if (!outMeters) return;
+    if (env->GetArrayLength(outMeters) < 17) return;
+    auto &t = g_audioState.dspPipeline.basslaneProcessor.telemetry;
+    jdouble buf[17];
+    for (int i = 0; i < 5; ++i) {
+        buf[i] = t.bandLevel[i].load(std::memory_order_relaxed);
+        buf[5 + i] = t.bandBalance[i].load(std::memory_order_relaxed);
+        buf[10 + i] = t.bandCorr[i].load(std::memory_order_relaxed);
+    }
+    buf[15] = t.limiterGrDb.load(std::memory_order_relaxed);
+    buf[16] = t.dynGrDb.load(std::memory_order_relaxed);
+    env->SetDoubleArrayRegion(outMeters, 0, 17, buf);
+}
